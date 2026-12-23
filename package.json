@@ -1,0 +1,1 @@
+{ "name": "simulator-preman", "version": "1.0.0", "private": true, "type": "module", "main": "server.js", "scripts": { "start": "node server.js", "sandi": "node server.js sandi" }, "engines": { "node": ">=22.13" }, "dependencies": { "ws": "8.23.4" } }

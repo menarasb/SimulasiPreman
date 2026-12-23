@@ -1,0 +1,11 @@
+services:
+  game:
+    build: .
+    restart: unless-stopped
+    expose: ["3000"]
+    environment:
+      CLOUDFLARE: "1" # ganti jadi "0" kalau domainnya tidak lewat Cloudflare
+      MAKS_PEMAIN: "100"
+    volumes: ["data:/data"]
+volumes:
+  data:

@@ -1,0 +1,7 @@
+.pintu{position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:16px;overflow:auto;background:linear-gradient(#f2a25ccc,#5a2f3aee)}
+.pintu .kain{width:min(420px,100%);padding:20px 24px 24px;display:grid;gap:8px}.pintu h2{margin:0 0 4px;font-size:36px;line-height:1;color:var(--red)}
+.pintu label{font-weight:800;margin-top:6px}.pintu input{width:100%;min-height:48px;font-size:17px;border:2px solid var(--ink);padding:0 12px;background:#fff;user-select:text;-webkit-user-select:text}.pintu small{font-size:13px}.pintu p{margin:0}
+.tabm{display:grid;grid-template-columns:1fr 1fr;gap:4px}.tabm button{background:#eceae2;font-weight:800}.tabm button[aria-pressed=true]{background:var(--blu);color:#fff}
+.lihat{display:grid;grid-template-columns:1fr auto}.lihat button{background:var(--ink);color:#fff;padding:0 14px;font-weight:800}
+.pintu [role=alert]{background:#fde2df;color:#8f0f0a;padding:9px 12px;font-weight:700}#ag,.pintu p+button{background:var(--grn);color:#fff;font:400 22px "Lilita One",Impact,sans-serif;min-height:54px;margin-top:6px}#ag:disabled{opacity:.6}
+.kel{background:none;text-decoration:underline;font-weight:700;justify-self:start;min-height:44px;padding:0}#name:read-only{background:#eceae2}
