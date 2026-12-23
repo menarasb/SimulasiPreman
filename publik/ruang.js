@@ -1,7 +1,7 @@
 // Ruang dalam: satu ruangan untuk tiap gedung yang ada penjaganya.
 // Titik nol di tengah ruangan, pintu di sisi +z, meja penjaga di sisi -z.
-import * as T from './three.module.min.js?v=003aaff7fd';
-import { box, cyl, ball } from './kit.js?v=003aaff7fd';
+import * as T from './three.module.min.js?v=ce39dbe354';
+import { box, cyl, ball } from './kit.js?v=ce39dbe354';
 
 // kunci: [nama gedung, x, z, dalamnya gedung, x ruangan, setengah lebar, setengah panjang]
 const D = {

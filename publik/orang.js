@@ -1,5 +1,5 @@
 // Karakter realistis: badan, baju, dan rambut buatan Blender (karakter3d.json) digabung jadi satu kulit bertulang per orang. Nama sendi sama dengan char.js.
-import * as T from './three.module.min.js?v=003aaff7fd';
+import * as T from './three.module.min.js?v=ce39dbe354';
 const biner = (s, K) => new K(Uint8Array.from(atob(s), c => c.charCodeAt(0)).buffer);
 const LIN = Uint16Array.from({ length: 256 }, (_, i) => { const v = i / 255; return Math.round((v < .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4) * 65535); });
 const TULANG = ['b', 'torso', 'head', 'al', 'fl', 'ar', 'fr', 'll', 'sl', 'lr', 'sr'], MIRING = .06;
@@ -36,6 +36,11 @@ export async function muatOrang(NY) {
     return [sx, { inv, letak, genggam }];
   }));
   const CERAH = new T.Color('#dfa984'), warna = new T.Color(), kode = o => { let n = 7; for (const c of JSON.stringify(o)) n = (n * 31 + c.charCodeAt(0)) >>> 0; return n; };
+  // versi sederhana untuk orang yang jauh: titik yang berdekatan digabung, titik dan warnanya tetap memakai data yang sama
+  const ringkas = a => a.lod ||= (() => {
+    const n = a.lap.length, wakil = new Uint16Array(n), sel = new Map(), out = [], S = .034; for (let i = 0; i < n; i++) { const k = Math.round(a.pos[i * 3] / S) + ',' + Math.round(a.pos[i * 3 + 1] / S) + ',' + Math.round(a.pos[i * 3 + 2] / S); if (!sel.has(k)) sel.set(k, i); wakil[i] = sel.get(k); }
+    for (let i = 0; i < a.idx.length; i += 3) { const x = wakil[a.idx[i]], y = wakil[a.idx[i + 1]], z = wakil[a.idx[i + 2]]; if (x !== y && y !== z && x !== z) out.push(x, y, z); } return Uint16Array.from(out);
+  })();
   return function makeOrang(c) {
     const wanita = c.wanita ?? !!(c.bun || c.hat === 'hijab' || c.long && !c.kumis), sx = wanita ? 'w' : 'p', D = data[sx].a, R = rangka[sx], L = [], acakan = kode(c), pas = (n, w = '#ffffff', lap = -1, bh = null) => D[n] && L.push([buka(D[n]), w, lap, bh]);
     const jk = c.jaket, kulitJaket = jk === '#1b1b1f' ? 3 : -1, iv = c.scale > 1.05 ? (wanita ? 1 : 1) : c.belly ? (wanita ? 1 : 2) : acakan % (wanita ? 2 : 3), topi = c.hat && !['botak', 'mahkota', 'ikat', 'hijab'].includes(c.hat), rb = c.hair;
@@ -58,16 +63,16 @@ export async function muatOrang(NY) {
     // aksesori
     if (c.apron) pas('celemek', c.apron); if (c.syal) pas('syal', c.syal); if (c.kalung) { pas('kalung', c.kalung); if (c.liontin) pas('liontin', c.kalung); } if (c.sarung) pas('sarung', c.sarung); if (c.pinggang) { pas('sabuktas', '#1d1f24'); pas('tasp', c.pinggang); } if (c.ransel) { pas('ransel', c.ransel); pas('tali_ransel', c.ransel); } if (c.jubah) { pas('jubah', c.jubah); pas('jubahb', '#e8dcc0'); }
     L.sort((a, b) => (a[3] ? 1 : 0) - (b[3] ? 1 : 0)); let nv = 0, ni = 0; for (const [a] of L) { nv += a.lap.length; ni += a.idx.length; }
-    const G = new T.BufferGeometry(), P = new Float32Array(nv * 3), N = new Int8Array(nv * 3), C = new Uint16Array(nv * 3), U = new Float32Array(nv * 2), B = new Uint8Array(nv), SI = new Uint8Array(nv * 4), SW = new Uint8Array(nv * 4), I = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni), mats = [bahan]; let o = 0, k = 0;
+    const G = new T.BufferGeometry(), P = new Float32Array(nv * 3), N = new Int8Array(nv * 3), C = new Uint16Array(nv * 3), U = new Float32Array(nv * 2), B = new Uint8Array(nv), SI = new Uint8Array(nv * 4), SW = new Uint8Array(nv * 4), I = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni), mats = [bahan], G2 = new T.BufferGeometry(), I2 = []; let o = 0, k = 0;
     for (const [a, w, lap, bh] of L) {
       const n = a.lap.length; P.set(a.pos, o * 3); N.set(a.nor, o * 3); U.set(a.luv, o * 2); B.set(a.lap, o); if (lap >= 0) B.fill(lap, o, o + n); SI.set(a.si, o * 4); SW.set(a.sw, o * 4); warna.set(w); if (w === c.skin) warna.lerp(CERAH, .3); else if (w !== '#ffffff') { const l = warna.r * .3 + warna.g * .59 + warna.b * .11; warna.setRGB(l + (warna.r - l) * .8, l + (warna.g - l) * .8, l + (warna.b - l) * .8).multiplyScalar(.86); } // warna kain dilembutkan, kulit sedikit dicerahkan
       for (let i = 0; i < n * 3; i += 3) { const j = o * 3 + i; C[j] = a.col[i] * warna.r; C[j + 1] = a.col[i + 1] * warna.g; C[j + 2] = a.col[i + 2] * warna.b; }
-      for (let i = 0; i < a.idx.length; i++) I[k + i] = a.idx[i] + o; if (bh && !mats.includes(bh)) mats.push(bh); const g = G.groups.at(-1), m = bh ? mats.indexOf(bh) : 0; if (g?.materialIndex === m) g.count += a.idx.length; else G.addGroup(k, a.idx.length, m); o += n; k += a.idx.length;
+      for (let i = 0; i < a.idx.length; i++) I[k + i] = a.idx[i] + o; if (bh && !mats.includes(bh)) mats.push(bh); const g = G.groups.at(-1), m = bh ? mats.indexOf(bh) : 0; if (g?.materialIndex === m) g.count += a.idx.length; else G.addGroup(k, a.idx.length, m); const r = ringkas(a), g2 = G2.groups.at(-1); if (g2?.materialIndex === m) g2.count += r.length; else G2.addGroup(I2.length, r.length, m); for (let i = 0; i < r.length; i++) I2.push(r[i] + o); o += n; k += a.idx.length;
     }
     if (c.belly) for (let i = 0; i < nv; i++) { const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2], si = SI[i * 4]; if (si > 1) continue; const d = Math.exp(-(((y - 1.06) / .17) ** 2)), dp = Math.max(0, .55 + z * 4.5), ka = wanita ? .7 : 1; P[i * 3 + 2] += d * .085 * ka * Math.min(1.1, dp) * Math.exp(-((x / .2) ** 2)); P[i * 3] *= 1 + d * .13; }
-    const at = (n, a, s, norm) => G.setAttribute(n, new T.BufferAttribute(a, s, norm)); at('position', P, 3); at('normal', N, 3, true); at('color', C, 3, true); at('luv', U, 2); at('lap', B, 1); at('skinIndex', SI, 4); at('skinWeight', SW, 4, true); if (mats.length > 1) G.setAttribute('uv', G.attributes.luv); G.setIndex(new T.BufferAttribute(I, 1)); G.boundingSphere = new T.Sphere(new T.Vector3(0, .95, 0), 1.5);
+    const at = (n, a, s, norm) => G.setAttribute(n, new T.BufferAttribute(a, s, norm)); at('position', P, 3); at('normal', N, 3, true); at('color', C, 3, true); at('luv', U, 2); at('lap', B, 1); at('skinIndex', SI, 4); at('skinWeight', SW, 4, true); if (mats.length > 1) G.setAttribute('uv', G.attributes.luv); G.setIndex(new T.BufferAttribute(I, 1)); G.boundingSphere = G2.boundingSphere = new T.Sphere(new T.Vector3(0, .95, 0), 1.5); for (const k in G.attributes) G2.setAttribute(k, G.attributes[k]); G2.setIndex(new T.BufferAttribute(nv > 65535 ? Uint32Array.from(I2) : Uint16Array.from(I2), 1)); let mati = 0; for (const x of [G, G2]) x.addEventListener('dispose', () => { if (mati++) return; G.dispose(); G2.dispose(); });
     const g = new T.Group(), H = { g, b: new T.Group() }; g.add(H.b); for (const [n, i] of [['torso', 'b'], ['head', 'torso'], ['al', 'torso'], ['fl', 'al'], ['ar', 'torso'], ['fr', 'ar'], ['ll', 'b'], ['sl', 'll'], ['lr', 'b'], ['sr', 'lr']]) { H[n] = new T.Group(); H[n].position.copy(R.letak[n]); H[i].add(H[n]); }
     const m = new T.SkinnedMesh(G, mats.length > 1 ? mats : bahan); m.boundingSphere = new T.Sphere(new T.Vector3(0, .95, 0), 1.7); m.castShadow = m.receiveShadow = true; m.bind(new T.Skeleton(TULANG.map(n => H[n]), R.inv), new T.Matrix4()); g.add(m); g.scale.setScalar((c.scale || 1) * (wanita ? .95 : 1.03));
-    H.kulit = m; H.genggam = R.genggam; return H;
+    H.jauh = d => { if (m.geometry === G ? d > 13 : d < 11.5) m.geometry = m.geometry === G ? G2 : G; m.castShadow = d < 24; }; H.kulit = m; H.genggam = R.genggam; return H;
   };
 }
