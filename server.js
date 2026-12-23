@@ -8,7 +8,9 @@ const db = new DatabaseSync(path.join(DATA, 'preman.db')); db.exec(`PRAGMA journ
 CREATE TABLE IF NOT EXISTS akun(id INTEGER PRIMARY KEY, nama TEXT NOT NULL, kunci TEXT NOT NULL UNIQUE, sandi TEXT NOT NULL, dibuat INTEGER NOT NULL, masuk INTEGER);
 CREATE TABLE IF NOT EXISTS sesi(token TEXT PRIMARY KEY, akun INTEGER NOT NULL REFERENCES akun(id), habis INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS simpanan(akun INTEGER PRIMARY KEY REFERENCES akun(id), isi TEXT NOT NULL, waktu INTEGER NOT NULL);
-CREATE TABLE IF NOT EXISTS dok(kol TEXT NOT NULL, id TEXT NOT NULL, milik TEXT NOT NULL, isi TEXT NOT NULL, waktu INTEGER NOT NULL, PRIMARY KEY(kol, id));`);
+CREATE TABLE IF NOT EXISTS dok(kol TEXT NOT NULL, id TEXT NOT NULL, milik TEXT NOT NULL, isi TEXT NOT NULL, waktu INTEGER NOT NULL, PRIMARY KEY(kol, id));
+CREATE TABLE IF NOT EXISTS teman(dari INTEGER NOT NULL REFERENCES akun(id), ke INTEGER NOT NULL REFERENCES akun(id), sah INTEGER NOT NULL DEFAULT 0, waktu INTEGER NOT NULL, PRIMARY KEY(dari, ke)); CREATE INDEX IF NOT EXISTS temanke ON teman(ke);
+CREATE TABLE IF NOT EXISTS pesan(id INTEGER PRIMARY KEY AUTOINCREMENT, ruang TEXT NOT NULL, dari INTEGER NOT NULL REFERENCES akun(id), isi TEXT NOT NULL, waktu INTEGER NOT NULL); CREATE INDEX IF NOT EXISTS pesanruang ON pesan(ruang, id);`);
 const siap = {}, q = s => siap[s] ||= db.prepare(s);
 
 // ---------- sandi ----------
@@ -86,20 +88,43 @@ function tulis(a, op, kol, id, isi) {
   const s = JSON.stringify(isi); if (s.length > 65536) throw new Error('Terlalu besar'); q('INSERT INTO dok VALUES(?,?,?,?,?) ON CONFLICT(kol,id) DO UPDATE SET isi=excluded.isi, waktu=excluded.waktu').run(kol, id, ada ? ada.milik : a.uid, s, Date.now()); pakai(kol, id, isi);
 }
 
+// ---------- teman dan chatroom ----------
+const RUANG = new Set(['umum', 'dagang']), nomorAkun = i => typeof i === 'string' && /^u\d{1,12}$/.test(i) ? +i.slice(1) : 0, berdua = (a, b) => `p:${Math.min(a, b)}:${Math.max(a, b)}`, sambungan = id => { for (const c of kawan.values()) if (c.a.id === id) return c; };
+const kirimKe = (id, o) => sambungan(id)?.ws.send(JSON.stringify(o)), hubungan = (a, b) => q('SELECT dari,ke,sah FROM teman WHERE (dari=? AND ke=?) OR (dari=? AND ke=?)').get(a, b, b, a);
+const daftarTeman = id => q('SELECT dari,ke,sah,akun.id,nama FROM teman JOIN akun ON akun.id=CASE WHEN dari=? THEN ke ELSE dari END WHERE dari=? OR ke=?').all(id, id, id).map(t => ({ i: 'u' + t.id, n: t.nama, s: t.sah ? 'teman' : t.ke === id ? 'masuk' : 'keluar', on: t.sah && sambungan(t.id) ? 1 : 0, l: Math.max(1, Math.min(100, ambil('papan', 'u' + t.id)?.isi.l | 0)), p: t.sah ? q('SELECT max(id) n FROM pesan WHERE ruang=? AND dari=?').get(berdua(id, t.id), t.id).n || 0 : 0 }));
+const segarkan = (id, awal) => { if (sambungan(id)) kirimKe(id, { t: 'teman', awal, d: daftarTeman(id) }); }, kabariTeman = id => { for (const t of q('SELECT dari,ke FROM teman WHERE sah=1 AND (dari=? OR ke=?)').all(id, id)) segarkan(t.dari === id ? t.ke : t.dari); };
+function urusTeman(a, m) {
+  let ke = nomorAkun(m.i); if (m.op === 'minta') {
+    if (!batas('t' + a.id, 20, 6e5)) throw new Error('Terlalu banyak permintaan. Coba lagi nanti.'); if (typeof m.nama === 'string') ke = q('SELECT id FROM akun WHERE kunci=?').get(m.nama.trim().toLowerCase())?.id; else ke = ke && q('SELECT id FROM akun WHERE id=?').get(ke)?.id; if (!ke) throw new Error('Pemain itu tidak ditemukan. Periksa username-nya.'); if (ke === a.id) throw new Error('Itu username kamu sendiri.');
+    const h = hubungan(a.id, ke); if (h?.sah) throw new Error('Kalian sudah berteman.'); if (h?.dari === a.id) throw new Error('Permintaanmu masih menunggu jawaban.'); for (const [id, s] of [[a.id, 'Daftar temanmu penuh.'], [ke, 'Daftar teman pemain itu penuh.']]) if (q('SELECT count(*) n FROM teman WHERE dari=? OR ke=?').get(id, id).n >= 100 && !h) throw new Error(s);
+    if (h) q('UPDATE teman SET sah=1, waktu=? WHERE dari=? AND ke=?').run(Date.now(), ke, a.id); else q('INSERT INTO teman(dari,ke,sah,waktu) VALUES(?,?,0,?)').run(a.id, ke, Date.now());
+  } else if (m.op === 'terima') { if (!q('UPDATE teman SET sah=1, waktu=? WHERE dari=? AND ke=? AND sah=0').run(Date.now(), ke, a.id).changes) throw new Error('Permintaan itu sudah tidak ada.'); }
+  else if (m.op === 'hapus') q('DELETE FROM teman WHERE (dari=? AND ke=?) OR (dari=? AND ke=?)').run(a.id, ke, ke, a.id); else throw new Error('Perintah tidak dikenal'); segarkan(a.id); segarkan(ke); return {};
+}
+function obrol(a, m) {
+  const lawan = nomorAkun(m.r); if (!RUANG.has(m.r) && !(lawan && hubungan(a.id, lawan)?.sah)) throw new Error('Pesan pribadi hanya untuk teman.'); const r = lawan ? berdua(a.id, lawan) : m.r;
+  if (m.op === 'baca') return { d: q('SELECT pesan.id i, dari, nama n, isi x, waktu w FROM pesan JOIN akun ON akun.id=dari WHERE ruang=? ORDER BY pesan.id DESC LIMIT 80').all(r).reverse().map(({ dari, ...p }) => ({ ...p, u: 'u' + dari })) };
+  if (m.op !== 'kirim' || typeof m.x !== 'string') throw new Error('Perintah tidak dikenal'); const x = m.x.replace(/[\p{Cc}\u202a-\u202e\u2066-\u2069]/gu, ' ').trim().slice(0, 300); if (!x) throw new Error('Pesannya kosong.'); if (!batas('o' + a.id, 6, 1e4)) throw new Error('Pelan-pelan. Tunggu beberapa detik.');
+  const w = Date.now(), i = Number(q('INSERT INTO pesan(ruang,dari,isi,waktu) VALUES(?,?,?,?)').run(r, a.id, x, w).lastInsertRowid), p = { i, u: a.uid, n: a.nama, x, w }; if (i % 20 === 0) q('DELETE FROM pesan WHERE ruang=? AND id<=(SELECT id FROM pesan WHERE ruang=? ORDER BY id DESC LIMIT 1 OFFSET 500)').run(r, r);
+  if (lawan) { kirimKe(a.id, { t: 'pesan', r: m.r, p }); kirimKe(lawan, { t: 'pesan', r: a.uid, p }); } else siarkan({ t: 'pesan', r, p }); return {};
+}
+
 // ---------- pemain online ----------
 const kawan = new Map(), wss = new WebSocketServer({ noServer: true, maxPayload: 131072, perMessageDeflate: false }); let nomor = 0;
 server.on('upgrade', (r, s, h) => { const tolak = k => { s.write(`HTTP/1.1 ${k} Ditolak\r\nConnection: close\r\n\r\n`); s.destroy(); }; if (r.url.split('?')[0] !== '/langsung') return tolak(404); const a = siapa(r); if (!a) return tolak(401); if (!asal(r)) return tolak(403); wss.handleUpgrade(r, s, h, ws => sambut(ws, a)); });
 function sambut(ws, a) {
-  for (const c of kawan.values()) if (c.a.id === a.id) c.ws.close(4001); if (kawan.size >= MAKS) return ws.close(4002);
+  for (const c of kawan.values()) if (c.a.id === a.id) { kawan.delete(c.id); siarkan({ t: 'pergi', id: c.id }); c.ws.close(4001); } if (kawan.size >= MAKS) return ws.close(4002);
   const c = { ws, a, token: a.token, id: 'p' + (++nomor).toString(36), kini: {}, ubah: null, ikut: new Set(), hidup: true, jatah: 80, t: Date.now() }; kawan.set(c.id, c);
   ws.send(JSON.stringify({ t: 'halo', id: c.id, p: [...kawan.values()].filter(o => o !== c && o.kini.on).map(o => [o.id, o.kini]) }));
-  ws.on('pong', () => { c.hidup = true; }); ws.on('error', () => { }); ws.on('close', () => { if (kawan.delete(c.id)) siarkan({ t: 'pergi', id: c.id }); });
+  segarkan(a.id, true); kabariTeman(a.id);
+  ws.on('pong', () => { c.hidup = true; }); ws.on('error', () => { }); ws.on('close', () => { if (kawan.delete(c.id)) { siarkan({ t: 'pergi', id: c.id }); if (!sambungan(a.id)) kabariTeman(a.id); } });
   ws.on('message', b => {
     const w = Date.now(); c.jatah = Math.min(80, c.jatah + (w - c.t) * .04); c.t = w; if (--c.jatah < 0) return; let m; try { m = JSON.parse(b); } catch { return; } if (!m || typeof m !== 'object') return;
     if (m.t === 'gerak') { if (!m.o || typeof m.o !== 'object' || b.length > 4096) return; for (const k of Object.keys(m.o).slice(0, 40)) { if (k.length > 6 || k === '__proto__') continue; const v = k === 'u' ? a.uid : k === 'n' ? a.nama : m.o[k]; if (JSON.stringify(v) === JSON.stringify(c.kini[k])) continue; c.kini[k] = v; (c.ubah ||= {})[k] = v; } return; }
     const balas = o => ws.send(JSON.stringify({ t: 'balas', n: m.n, ...o }));
     if (m.t === 'ikut') { if (!SENDIRI.has(m.k) && !BERSAMA.has(m.k)) return; c.ikut.add(m.k); return ws.send(JSON.stringify({ t: 'semua', k: m.k, d: q('SELECT id,isi FROM dok WHERE kol=? ORDER BY waktu DESC LIMIT 1000').all(m.k).map(d => [d.id, JSON.parse(d.isi)]) })); }
     try {
+      if (m.t === 'teman') return balas(urusTeman(a, m)); if (m.t === 'obrol') return balas(obrol(a, m));
       if (m.t === 'baca') { const d = SENDIRI.has(m.k) || BERSAMA.has(m.k) ? ambil(m.k, String(m.i)) : null; return balas({ d: d?.isi ?? null }); }
       if (m.t === 'kunci') { const k = kunciDok.get(m.i); if (k && k.u !== a.uid && k.h > w) return balas({ ya: false }); if (typeof m.i !== 'string' || !ambil('lapak', m.i)) return balas({ ya: false }); kunciDok.set(m.i, { u: a.uid, h: w + 5000 }); return balas({ ya: true }); }
       if (m.t === 'tulis') { const id = m.op === 'baru' ? randomBytes(9).toString('base64url') : m.i; tulis(a, m.op, m.k, id, m.d); return balas({ i: id }); }

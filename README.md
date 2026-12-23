@@ -31,6 +31,7 @@ Password baru muncul di layar dan semua sesi lamanya ditutup.
 ## Yang perlu diketahui
 - Password disimpan sebagai hash scrypt, bukan teks aslinya.
 - Satu akun hanya bisa main di satu tempat. Yang dibuka terakhir yang jalan.
+- Chatroom menyimpan 500 pesan terakhir per ruang. Pesan pribadi hanya terkirim antar teman, tetapi admin server bisa membacanya di database.
 - Uang, level, dan hasil tarung masih dihitung di browser pemain, jadi pemain yang paham teknis masih bisa curang.
 - Jalankan satu container saja, jangan digandakan.
 

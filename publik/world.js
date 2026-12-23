@@ -1,4 +1,4 @@
-// Pasar Senggol: bangunan, lapak, jalan, tabrakan, dan ruang dalam (sel, bangsal).
+// Pasar Modern Rawajaya: bangunan, lapak, jalan, tabrakan, dan ruang dalam (sel, bangsal).
 import * as T from './three.module.min.js';
 import { Kit as Kit0, box, cyl, ball, solid, glow } from './kit.js';
 import { RUANG, batasRuang, bangunRuang } from './ruang.js';
@@ -74,7 +74,7 @@ export function buildWorld(akar, M, motorM) {
   for (const x of [13, 19]) { lapak(x, 32, Math.PI); lapak(x, 40, 0); }
   // umbul-umbul di atas lorong pasar
   for (let z = 10; z < 48; z += 6) { for (let i = 0; i < 12; i++) k.at(-5 + i * .9, z).add(cyl(0, .2, .38, 3), pick(['#d7261e', '#fff', '#ffd21f', '#0a7a3d', '#1667b7']), 0, 3.75 - Math.sin(i / 11 * Math.PI) * .6, 0, Math.PI, 0, 0, 1, 1, .2); }
-  put(sign('PASAR SENGGOL', 'murah · ramai · awas copet', 8.4, 1.9), 0, 5, 7.9, Math.PI); for (const s of [-1, 1]) k.at(s * 4.2, 8).add(cyl(.14, .18, 6, 6), '#d7261e', 0, 3, 0);
+  put(sign('PASAR MODERN RAWAJAYA', 'murah · ramai · awas copet', 8.4, 1.9), 0, 5, 7.9, Math.PI); for (const s of [-1, 1]) k.at(s * 4.2, 8).add(cyl(.14, .18, 6, 6), '#d7261e', 0, 3, 0);
   // tiang listrik kusut dan lampu jalan
   const kabel = (x0, x1, y, o) => { const A = P(x0, 7.1), B = P(x1, 7.1), l = Math.hypot(B.x - A.x, B.z - A.z), t = Math.atan2(-(B.z - A.z), B.x - A.x); if (l > 45) return; for (let i = 0; i < 8; i++) { const f = t => y - Math.sin(t * Math.PI) * .7, a = i / 8, b = (i + 1) / 8, dx = l / 8, dy = f(b) - f(a), m = (a + b) / 2; k.raw().add(box(Math.hypot(dx, dy), .035, .035), '#17181a', A.x + (B.x - A.x) * m + Math.sin(t) * o, (f(a) + f(b)) / 2, A.z + (B.z - A.z) * m + Math.cos(t) * o, 0, t, Math.atan2(dy, dx)); } };
   for (let x = -45; x <= 45; x += 18) {
@@ -151,7 +151,7 @@ export function buildWorld(akar, M, motorM) {
   k.at(113, 30).add(box(171, .1, 100), '#3f93b8', 32.5, -.03, 54.2); k.add(box(90, .06, 15.4), '#8f8c84', -8, .01, -3.4); k.add(box(90, .5, .7), '#c9c3b4', -8, .1, 4.2); for (let x = -51; x < 37; x += 4) k.add(box(1.6, .52, .72), '#ffd21f', x, .1, 4.2);
   laut(60, 109.8, 34.2, 62); laut(116.2, 231, 34.2, 134); laut(109, 117, 49.4, 62); k.add(box(6.4, .3, 16), '#8a6a45', 0, .0, 12); for (let z = 5; z < 20; z += 1) k.add(box(6.4, .04, .08), '#6d5132', 0, .16, z); for (let z = 6; z < 21; z += 4) for (const s of [-3.2, 3.2]) k.add(cyl(.16, .2, 1.6, 6), '#5d4630', s, .4, z);
   if (LURUS) { tembok(105.3, -30, 90, .6); tembok(150, -18.5, .6, 23); tembok(150, 21, .6, 27); } else tembok(150, 27.5, .6, 13);
-  for (const s of [-1, 1]) { k.at(60, s * 7.6).add(cyl(.22, .28, 6.6, 8), '#1667b7', 0, 3.3, 0); wall(60, s * 7.6, .6, .6, 6.6); } put(sign('JALAN SAUDAGAR', 'kerja · kursus · bursa · pelabuhan', 11, 1.9, '#1667b7', '#ffd21f', '#fff'), 59.9, 5.9, 0, -Math.PI / 2); put(sign('PASAR SENGGOL', 'hati-hati di jalan', 11, 1.9), 60.1, 5.9, 0, Math.PI / 2);
+  for (const s of [-1, 1]) { k.at(60, s * 7.6).add(cyl(.22, .28, 6.6, 8), '#1667b7', 0, 3.3, 0); wall(60, s * 7.6, .6, .6, 6.6); } put(sign('JALAN SAUDAGAR', 'kerja · kursus · bursa · pelabuhan', 11, 1.9, '#1667b7', '#ffd21f', '#fff'), 59.9, 5.9, 0, -Math.PI / 2); put(sign('PASAR MODERN RAWAJAYA', 'hati-hati di jalan', 11, 1.9), 60.1, 5.9, 0, Math.PI / 2);
   shop(68, -14, 11, 10, 5, { wall: '#d8dcc8', trim: '#4b4230', roof: '#7a4a35', name: 'BALAI KERJA', sub: 'lowongan tiap hari', bg: '#fff', fg: '#0a7a3d', fg2: '#1667b7' });
   shop(82, -14, 11, 10, 5.6, { wall: '#f2e2b8', flat: 1, name: 'KURSUS PINTAR', sub: 'lulus atau ngulang', bg: '#0a7a3d', fg: '#fff', fg2: '#ffd21f' });
   shop(96, -14, 10, 9, 4, { wall: '#e58f6b', awn: '#d7261e', name: 'KELONTONG MBAK ANTI', sub: 'jamu · rokok · obat' });

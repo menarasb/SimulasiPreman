@@ -63,5 +63,5 @@ export function draw(cv, st) {
   { const [x, y] = P(st.x, st.z); arrow(c, x, y, Math.PI - st.ry, 9 * z); if (x > 0 && y > 0 && x < w && y < h) text('Kamu', x, y - 21 * z, 14, '#16211d', '#ffd21f', true); }
   for (const p of st.people) if (p.name && !kin(p) && (p.kind !== 'preman' || v > 13)) { const [x, y] = P(p.x, p.z); text(p.name, x, y + 14 * z, 13, p.kind === 'peer' ? '#0b4f8f' : p.kind === 'tokoh' ? '#16211d' : '#a81912', '#fff'); }
   for (const p of places) { const o = (p.sisi || 0) * 1.4, [x, y] = P(p.x + Math.sin(p.a) * o, p.z + Math.cos(p.a) * o); text(p.name, x, y, Math.min(17, 10 + v * .35), '#fff', '#16211d'); }
-  for (const [n, x, q] of [['Pasar Senggol', 0, 19], ['Lapangan preman', -31, 45.4], ['Parkiran', 13, -21.4], ['Pelabuhan Karat', 98, 23.5], ['Dermaga', 113, 47]]) { const p = PL(x, q); text(n, ...P(p.x, p.z), 13, '#5a3a12', '#ffe9b8'); }
+  for (const [n, x, q] of [['Pasar Modern Rawajaya', 0, 19], ['Lapangan preman', -31, 45.4], ['Parkiran', 13, -21.4], ['Pelabuhan Karat', 98, 23.5], ['Dermaga', 113, 47]]) { const p = PL(x, q); text(n, ...P(p.x, p.z), 13, '#5a3a12', '#ffe9b8'); }
 }
