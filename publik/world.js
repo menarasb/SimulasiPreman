@@ -1,12 +1,12 @@
 // Pasar Modern Rawajaya: bangunan, lapak, jalan, tabrakan, dan ruang dalam (sel, bangsal).
-import * as T from './three.module.min.js?v=90e5114364';
-import { Kit as Kit0, box, cyl, ball, solid, glow, NY, papan } from './kit.js?v=90e5114364';
-import { RUANG, batasRuang, bangunRuang } from './ruang.js?v=90e5114364';
-import { P, T0, jalur, dekat, keS, kurung, diLaut } from './tata.js?v=90e5114364';
+import * as T from './three.module.min.js?v=fde53c2639';
+import { Kit as Kit0, box, cyl, ball, solid, glow, NY, papan } from './kit.js?v=fde53c2639';
+import { RUANG, batasRuang, bangunRuang } from './ruang.js?v=fde53c2639';
+import { P, T0, jalur, dekat, keS, kurung, diLaut } from './tata.js?v=fde53c2639';
 // Kit yang memasang bentuk lewat tata kota; raw() memakai koordinat dunia apa adanya.
 class Kit extends Kit0 { at(x = 0, z = 0, ry = 0, y = 0) { const p = P(x, z); return super.at(p.x, p.z, ry + p.a, y); } raw() { return super.at(); } model(m, x, z, ry = 0, s = 1, y = 0) { const p = P(x, z); return super.model(m, p.x, p.z, ry + p.a, s, y); } polos(m, x, z, ry, s) { return super.model(m, x, z, ry, s); } }
 export const rects = [], lamps = [], places = [];
-export const AREA = { ...batasRuang, sel: [596, 606, -4, 5], rs: [634, 650, -5, 6], kapal: [1596, 1612, -3.6, 3.6], ...Object.fromEntries([0, 1, 2, 3].map(i => ['pulau' + i, [1002, 1034, -13, 13]])) };
+export const AREA = { ...batasRuang, sel: [596, 606, -4, 5], rs: [634, 650, -5, 6], kapal: [1596, 1612, -3.6, 3.6], ...Object.fromEntries([0, 1, 2, 3, 4, 5].map(i => ['pulau' + i, [1002, 1034, -13, 13]])) };
 let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 const pick = a => a[rnd() * a.length | 0];
 const wall = (x, z, w, d, h = 4, col) => { const p = P(x, z); rects.push({ x: p.x, z: p.z, w, d, h, col, a: p.a, c: Math.cos(p.a), s: Math.sin(p.a), r: Math.hypot(w, d) / 2 }); };
@@ -169,8 +169,10 @@ export function buildWorld(akar, M, motorM) {
   shop(70, 13.5, 11, 10, 5.2, { wall: '#5a2f3a', flat: 1, name: 'KLUB DOMINO', sub: 'uang mainan, gengsi asli', bg: '#d7261e', fg: '#ffd21f', fg2: '#fff' });
   shop(86, 13.5, 11, 10, 5, { wall: '#b8a06e', roof: '#3f3a36', name: 'BALAI GENG', sub: 'masuk baik-baik', bg: '#151515', fg: '#fff', fg2: '#ffd21f' });
   shop(102, 13.5, 11, 10, 4.4, { wall: '#5f7f95', roof: '#8a4a35', name: 'BENGKEL KNALPOT', sub: 'motor · servis · balap', bg: '#ffd21f', fg: '#151515', fg2: '#d7261e' });
-  shop(124, 13.5, 11, 10, 4.6, { wall: '#dfe9e6', trim: '#1667b7', roof: '#2f6d8c', name: 'LOKET KAPAL', sub: 'empat pulau, satu kapal', bg: '#1667b7', fg: '#fff', fg2: '#ffd21f' });
+  shop(124, 13.5, 11, 10, 4.6, { wall: '#dfe9e6', trim: '#1667b7', roof: '#2f6d8c', name: 'LOKET KAPAL', sub: 'enam pulau, satu kapal', bg: '#1667b7', fg: '#fff', fg2: '#ffd21f' });
   shop(140, 13.5, 12, 10, 5.4, { wall: '#94694f', roof: '#6c7074', name: 'GUDANG KARAT', sub: 'dilarang masuk', bg: '#d8cbb0', fg: '#8a3b22', fg2: '#151515' });
+  shop(-53, 38, 10, 9, 5.6, { wall: '#e6dcc0', trim: '#7a3b1e', roof: '#7a3b2a', name: 'MUSEUM RAWABESI', sub: 'koleksi · purbakala · lelang', bg: '#7a3b1e', fg: '#ffe9a8', fg2: '#fff' });
+  shop(29.5, -15, 8, 9, 4.6, { wall: '#3f5f8a', flat: 1, trim: '#151515', name: 'WARNET RAWABESI', sub: 'internet 24 jam', bg: '#151515', fg: '#5fe0ff', fg2: '#ffd21f' });
   for (const [x, z, a, c] of [[68, 30.4, 0, '#c1502e'], [84.5, 30.6, 0, '#1f6d8c'], [84.5, 30.6, 1, '#d08a1f'], [88, 21.4, 0, '#3d7a4a'], [104, 30.6, 0, '#8c3a30'], [122, 30.6, 0, '#33698f'], [122, 30.6, 1, '#b0592e'], [134, 30.4, 0, '#527a3a'], [146, 28, 0, '#a5452c']]) { if (NY) aset('peti', x, z, 0, 1, a * 2.45, redup(c)); else { k.at(x, z, 0, a * 2.5); k.add(box(6, 2.45, 2.4), c, 0, 1.25, 0); for (let i = -2.6; i < 2.8; i += .65) k.add(box(.12, 2.3, 2.5), c, i, 1.25, 0, 0, 0, 0, 1.02); k.add(box(.05, 2.1, 1), '#e9e4d8', 3.02, 1.2, .5); } if (!a) wall(x, z, 6, 2.5, 2.6); }
   k.at(130, 27.5); for (const s of [-1.6, 1.6]) for (const q of [-1.6, 1.6]) { if (!NY) k.add(box(.28, 10, .28), '#d9a51f', s, 5, q); wall(130 + s, 27.5 + q, .4, .4, 5); } if (NY) aset('derek', 130, 27.5); else { k.add(box(3.8, .5, 16), '#d9a51f', 0, 10, 4); k.add(box(.06, 4, .06), '#222', 0, 8, 10); k.add(box(2.2, 1.6, 2), '#e9e4d8', 0, 8.6, 0); }
   const perahu = (x, z, ry, c, s = 1) => { if (NY) return aset('perahu', x, z, ry, s, 0, redup(c)); k.at(x, z, ry); k.add(box(2.4 * s, .9 * s, 7 * s), c, 0, .4 * s, 0); k.add(cyl(0, 1.7 * s, 2.4 * s, 4), c, 0, .4 * s, 4.6 * s, Math.PI / 2, 0, 0, 1, 1, .38); k.add(box(2.5 * s, .14 * s, 7.1 * s), '#fff', 0, .86 * s, 0); k.add(box(1.8 * s, 1.6 * s, 2.4 * s), '#f0f0ea', 0, 1.7 * s, -1.6 * s); k.add(box(1.84 * s, .6 * s, 2 * s), '#20303c', 0, 1.95 * s, -1.6 * s); k.add(cyl(.05 * s, .07 * s, 4 * s, 5), '#7a5b3c', 0, 2.8 * s, 1.2 * s); };

@@ -43,7 +43,7 @@ export async function openSave() {
 
 // Data bersama: papan peringkat, geng, wilayah, dan lapak pemain. Semua boleh kosong; tanpa database, game jalan sendiri.
 export async function openShared(ubah) {
-  const D = { ada: false, uid: null, papan: [], geng: [], wil: {}, lapak: [], nikah: [], forum: [], loker: [], lamar: [], tawur: [], perang: {}, siap: {}, boleh: true };
+  const D = { ada: false, uid: null, papan: [], geng: [], wil: {}, lapak: [], lelang: [], buronan: [], nikah: [], forum: [], loker: [], lamar: [], tawur: [], perang: {}, siap: {}, boleh: true };
   let db, user; try { [db, user] = await Promise.all([window.claude?.use?.('db'), window.claude?.use?.('user')]); D.uid = user ? await user.id() : null; } catch { }
   if (!db || !D.uid) return D; D.ada = true;
   const warna = c => /^#[0-9a-f]{6}$/i.test(c) ? c : '#888888', ikut = (q, f) => q.onSnapshot(s => { f(s.docs.map(d => ({ id: d.id, ...d.data() }))); ubah(); }, () => { });
@@ -59,6 +59,12 @@ export async function openShared(ubah) {
   ikut(db.collection('lamar').limit(500), a => { D.siap.lamar = 1; D.lamar = a.map(d => ({ id: d.id, n: str(d.n, 16) || 'Preman', l: num(d.l, 1, 100, 1) | 0, b: str(d.b, 200), k: str(d.k, 12) })); });
   ikut(db.collection('tawur').limit(300), a => D.tawur = a.map(d => ({ id: d.id, n: str(d.n, 16), i: num(d.i, 0, 5) | 0, t0: num(d.t0, 0, 1e14), g: str(d.g, 40), p: num(d.p, 0, 400) })));
   ikut(db.collection('perang').limit(12), a => D.perang = Object.fromEntries(a.map(d => [d.id, { g: str(d.g, 40), n: str(d.n, 18) || 'Geng', c: warna(d.c), dg: str(d.dg, 40), dn: str(d.dn, 18) || 'Geng', t: num(d.t, 0, 1e14) }])));
+  if (window.claude?.mandiri) { // lelang dan sayembara butuh server sendiri: aturannya dijaga di server.js
+    ikut(db.collection('lelang').limit(300), a => { D.lelangSiap = 1; D.lelang = a.map(d => ({ id: d.id, u: str(d.u, 200), n: str(d.n, 16), k: str(d.k, 12), q: num(d.q, 1, 99, 1) | 0, p: num(d.p, 1, 1e12, 1), t: num(d.t, 0, 1e14), b: str(d.b, 200), bn: str(d.bn, 16), l: !!d.l })); });
+    ikut(db.collection('sayembara').limit(300), a => D.buronan = a.map(d => ({ id: d.id, u: str(d.u, 200), s: str(d.s, 200), sn: str(d.sn, 16) || 'Preman', p: num(d.p, 1, 1e9, 1), b: str(d.b, 200), bn: str(d.bn, 16) })));
+    const minta = async m => { try { await window.claude.sosial.tanya({ t: 'tulis', ...m }); return true; } catch (e) { return e.message; } };
+    D.baruLelang = d => minta({ op: 'baru', k: 'lelang', d }); D.tawar = (i, p) => minta({ op: 'tawar', k: 'lelang', i, d: { p } }); D.lunas = i => minta({ op: 'lunas', k: 'lelang', i, d: {} }); D.baruSayembara = d => minta({ op: 'baru', k: 'sayembara', d }); D.batalSayembara = i => minta({ op: 'batal', k: 'sayembara', i, d: {} }); D.tuntas = i => minta({ op: 'tuntas', k: 'sayembara', i, d: {} });
+  }
   const aman = async f => { try { await f(); return true; } catch (e) { if (e?.code === 'invalid_argument') D.boleh = false; return false; } };
   D.tulis = (jalur, isi) => aman(() => db.doc(jalur).set(isi)); D.hapus = jalur => aman(() => db.doc(jalur).delete()); D.baru = (kol, isi) => aman(() => db.collection(kol).add(isi));
   D.beli = async (id, nama) => { try { const r = db.doc('lapak/' + id), a = await r.acquire({ holder: D.uid, ttlMs: 5000 }); if (!a.acquired) return false; const s = await r.get(); if (!s.exists || s.data().b) return false; await r.update({ b: D.uid, bn: nama }); return true; } catch { return false; } };

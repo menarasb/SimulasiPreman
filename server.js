@@ -75,11 +75,31 @@ const server = http.createServer(async (r, w) => {
 });
 
 // ---------- data bersama ----------
-const SENDIRI = new Set(['papan', 'nikah', 'forum', 'loker', 'lamar', 'tawur']), BERSAMA = new Set(['geng', 'wilayah', 'lapak', 'perang']), kunciDok = new Map();
+const SENDIRI = new Set(['papan', 'nikah', 'forum', 'loker', 'lamar', 'tawur']), BERSAMA = new Set(['geng', 'wilayah', 'lapak', 'perang', 'lelang', 'sayembara']), kunciDok = new Map();
 const pakai = (kol, id, isi) => { const s = JSON.stringify({ t: 'dok', k: kol, i: id, d: isi }); for (const c of kawan.values()) if (c.ikut.has(kol)) c.ws.send(s); };
 const ambil = (kol, id) => { const d = q('SELECT milik,isi FROM dok WHERE kol=? AND id=?').get(kol, id); return d && { milik: d.milik, isi: JSON.parse(d.isi) }; };
+const milikku = (kol, a) => q('SELECT count(*) n FROM dok WHERE kol=? AND milik=?').get(kol, a.uid).n, simpanDok = (kol, id, milik, isi) => { q('INSERT INTO dok VALUES(?,?,?,?,?) ON CONFLICT(kol,id) DO UPDATE SET isi=excluded.isi, waktu=excluded.waktu').run(kol, id, milik, JSON.stringify(isi), Date.now()); pakai(kol, id, isi); };
+// Lelang: penjual menitip barang, server mencatat tawaran tertinggi. Uang baru berpindah saat pemenang menandai lunas.
+function lelang(a, op, id, d) {
+  const w = Date.now(), ada = ambil('lelang', id), l = ada?.isi;
+  if (op === 'baru') { if (ada) throw new Error('Sudah ada'); if (milikku('lelang', a) >= 5) throw new Error('Paling banyak lima lelang sekaligus.'); if (!d || typeof d.k !== 'string' || !/^\w{1,12}$/.test(d.k) || !Number.isInteger(d.q) || d.q < 1 || d.q > 99 || !(d.p >= 1e3 && d.p <= 1e11) || ![1, 6, 24].includes(d.j)) throw new Error('Isi tidak sah'); return simpanDok('lelang', id, a.uid, { u: a.uid, n: a.nama, k: d.k, q: d.q, p: Math.round(d.p), t: w + d.j * 36e5 }); }
+  if (!l) throw new Error('Lelang itu sudah tidak ada.');
+  if (op === 'tawar') { if (ada.milik === a.uid) throw new Error('Ini lelangmu sendiri.'); if (w >= l.t) throw new Error('Lelangnya sudah ditutup.'); if (l.b === a.uid) throw new Error('Tawaranmu sudah tertinggi.'); if (!(Number.isFinite(d?.p) && d.p >= (l.b ? l.p * 1.05 : l.p) && d.p <= 1e12)) throw new Error('Tawaranmu keduluan. Lihat harga terbarunya.'); return simpanDok('lelang', id, ada.milik, { ...l, p: Math.round(d.p), b: a.uid, bn: a.nama, t: Math.max(l.t, w + 6e4) }); }
+  if (op === 'lunas') { if (l.b !== a.uid || w < l.t || l.l) throw new Error('Belum bisa dibayar.'); return simpanDok('lelang', id, ada.milik, { ...l, l: 1 }); }
+  if (op === 'hapus') { if (ada.milik !== a.uid) throw new Error('Bukan milikmu'); if (l.b && !l.l && w < l.t + 864e5) throw new Error('Masih menunggu penawar.'); q('DELETE FROM dok WHERE kol=? AND id=?').run('lelang', id); return pakai('lelang', id, null); }
+  throw new Error('Perintah tidak dikenal');
+}
+// Sayembara: hadiah hanya bisa diambil pemain yang barusan menumbangkan sasarannya, menurut kabar dari sasaran itu sendiri.
+function sayembara(a, op, id, d) {
+  const ada = ambil('sayembara', id), s = ada?.isi;
+  if (op === 'baru') { if (ada) throw new Error('Sudah ada'); if (milikku('sayembara', a) >= 5) throw new Error('Paling banyak lima sayembara sekaligus.'); const t = nomorAkun(d?.s), o = t && q('SELECT nama FROM akun WHERE id=?').get(t); if (!o || t === a.id) throw new Error('Sasarannya tidak sah.'); if (!(d.p >= 5e4 && d.p <= 1e9)) throw new Error('Isi tidak sah'); return simpanDok('sayembara', id, a.uid, { u: a.uid, s: d.s, sn: o.nama, p: Math.round(d.p) }); }
+  if (!s) throw new Error('Sayembara itu sudah tidak ada.');
+  if (op === 'tuntas') { const k = sambungan(nomorAkun(s.s)), aku = sambungan(a.id); if (s.b || ada.milik === a.uid || s.s === a.uid || !aku || !k || k.kini.ko?.to !== aku.id || Date.now() - (k.koT || 0) > 6e4) throw new Error('Sasarannya belum kamu tumbangkan.'); return simpanDok('sayembara', id, ada.milik, { ...s, b: a.uid, bn: a.nama }); }
+  if (op === 'hapus' || op === 'batal') { if (ada.milik !== a.uid) throw new Error('Bukan milikmu'); if (op === 'batal' ? s.b : !s.b) throw new Error(s.b ? 'Sudah ada yang menuntaskan.' : 'Sayembaranya masih terbuka.'); q('DELETE FROM dok WHERE kol=? AND id=?').run('sayembara', id); return pakai('sayembara', id, null); }
+  throw new Error('Perintah tidak dikenal');
+}
 function tulis(a, op, kol, id, isi) {
-  if (!SENDIRI.has(kol) && !BERSAMA.has(kol) || typeof id !== 'string' || !/^[\w-]{1,60}$/.test(id)) throw new Error('Tempat tidak sah'); const ada = ambil(kol, id);
+  if (!SENDIRI.has(kol) && !BERSAMA.has(kol) || typeof id !== 'string' || !/^[\w-]{1,60}$/.test(id)) throw new Error('Tempat tidak sah'); if (kol === 'lelang' || kol === 'sayembara') return (kol === 'lelang' ? lelang : sayembara)(a, op, id, isi); const ada = ambil(kol, id);
   if (SENDIRI.has(kol) && id !== a.uid) throw new Error('Bukan milikmu'); if ((kol === 'wilayah' || kol === 'perang') && !/^w[0-5]$/.test(id)) throw new Error('Wilayah tidak ada'); if ((kol === 'geng' || kol === 'lapak') && ada && op !== 'ubah' && ada.milik !== a.uid) throw new Error('Bukan milikmu');
   if (op === 'hapus') { if (BERSAMA.has(kol) && kol !== 'lapak') throw new Error('Tidak boleh dihapus'); q('DELETE FROM dok WHERE kol=? AND id=?').run(kol, id); return pakai(kol, id, null); }
   if (!isi || typeof isi !== 'object' || Array.isArray(isi)) throw new Error('Isi tidak sah');
@@ -120,7 +140,7 @@ function sambut(ws, a) {
   ws.on('pong', () => { c.hidup = true; }); ws.on('error', () => { }); ws.on('close', () => { if (kawan.delete(c.id)) { siarkan({ t: 'pergi', id: c.id }); if (!sambungan(a.id)) kabariTeman(a.id); } });
   ws.on('message', b => {
     const w = Date.now(); c.jatah = Math.min(80, c.jatah + (w - c.t) * .04); c.t = w; if (--c.jatah < 0) return; let m; try { m = JSON.parse(b); } catch { return; } if (!m || typeof m !== 'object') return;
-    if (m.t === 'gerak') { if (!m.o || typeof m.o !== 'object' || b.length > 4096) return; for (const k of Object.keys(m.o).slice(0, 40)) { if (k.length > 6 || k === '__proto__') continue; const v = k === 'u' ? a.uid : k === 'n' ? a.nama : m.o[k]; if (JSON.stringify(v) === JSON.stringify(c.kini[k])) continue; c.kini[k] = v; (c.ubah ||= {})[k] = v; } return; }
+    if (m.t === 'gerak') { if (!m.o || typeof m.o !== 'object' || b.length > 4096) return; for (const k of Object.keys(m.o).slice(0, 40)) { if (k.length > 6 || k === '__proto__') continue; const v = k === 'u' ? a.uid : k === 'n' ? a.nama : m.o[k]; if (JSON.stringify(v) === JSON.stringify(c.kini[k])) continue; if (k === 'ko') c.koT = w; c.kini[k] = v; (c.ubah ||= {})[k] = v; } return; }
     const balas = o => ws.send(JSON.stringify({ t: 'balas', n: m.n, ...o }));
     if (m.t === 'ikut') { if (!SENDIRI.has(m.k) && !BERSAMA.has(m.k)) return; c.ikut.add(m.k); return ws.send(JSON.stringify({ t: 'semua', k: m.k, d: q('SELECT id,isi FROM dok WHERE kol=? ORDER BY waktu DESC LIMIT 1000').all(m.k).map(d => [d.id, JSON.parse(d.isi)]) })); }
     try {

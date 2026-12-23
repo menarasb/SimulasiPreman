@@ -1,5 +1,5 @@
 // Karakter realistis: badan, baju, dan rambut buatan Blender (karakter3d.json) digabung jadi satu kulit bertulang per orang. Nama sendi sama dengan char.js.
-import * as T from './three.module.min.js?v=90e5114364';
+import * as T from './three.module.min.js?v=fde53c2639';
 const biner = (s, K) => new K(Uint8Array.from(atob(s), c => c.charCodeAt(0)).buffer);
 const LIN = Uint16Array.from({ length: 256 }, (_, i) => { const v = i / 255; return Math.round((v < .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4) * 65535); });
 const TULANG = ['b', 'torso', 'head', 'al', 'fl', 'ar', 'fr', 'll', 'sl', 'lr', 'sr'], MIRING = .06;
