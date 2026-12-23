@@ -35,8 +35,8 @@ const bukaSesi = (r, w, a) => { const t = randomBytes(32).toString('base64url');
 const asal = r => { const o = r.headers.origin; if (!o) return false; try { return new URL(o).host === (PROXY && r.headers['x-forwarded-host'] || r.headers.host); } catch { return false; } };
 
 // ---------- halaman ----------
-const PUB = path.join(DIR, 'publik'), JENIS = { html: 'text/html; charset=utf-8', js: 'text/javascript; charset=utf-8', json: 'application/json', txt: 'text/plain; charset=utf-8' }, berkas = new Map();
-for (const n of fs.readdirSync(PUB)) { const isi = fs.readFileSync(path.join(PUB, n)), j = JENIS[n.split('.').pop()]; if (j) berkas.set('/' + n, { isi, gz: zlib.gzipSync(isi, { level: 9 }), j, tag: '"' + createHash('sha1').update(isi).digest('base64url') + '"' }); }
+const PUB = path.join(DIR, 'publik'), JENIS = { html: 'text/html; charset=utf-8', js: 'text/javascript; charset=utf-8', json: 'application/json', txt: 'text/plain; charset=utf-8', webp: 'image/webp' }, berkas = new Map();
+for (const n of fs.readdirSync(PUB, { recursive: true }).map(n => n.split(path.sep).join('/')).filter(n => fs.statSync(path.join(PUB, n)).isFile())) { const isi = fs.readFileSync(path.join(PUB, n)), j = JENIS[n.split('.').pop()]; if (j) berkas.set('/' + n, { isi, gz: zlib.gzipSync(isi, { level: 9 }), j, tag: '"' + createHash('sha1').update(isi).digest('base64url') + '"' }); }
 berkas.set('/', berkas.get('/index.html'));
 const jawab = (w, k, o) => { w.writeHead(k, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }); w.end(JSON.stringify(o)); };
 const badan = (r, maks) => new Promise((ya, tidak) => { let n = 0; const b = []; r.on('data', d => { if ((n += d.length) > maks) { tidak(Object.assign(new Error('Terlalu besar'), { k: 413 })); r.destroy(); } else b.push(d); }); r.on('end', () => { try { ya(JSON.parse(Buffer.concat(b).toString() || '{}')); } catch { tidak(Object.assign(new Error('Data tidak terbaca'), { k: 400 })); } }); r.on('error', tidak); });

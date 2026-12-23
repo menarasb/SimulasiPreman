@@ -1,6 +1,6 @@
 // Pasar Modern Rawajaya: bangunan, lapak, jalan, tabrakan, dan ruang dalam (sel, bangsal).
 import * as T from './three.module.min.js';
-import { Kit as Kit0, box, cyl, ball, solid, glow } from './kit.js';
+import { Kit as Kit0, box, cyl, ball, solid, glow, NY, papan } from './kit.js';
 import { RUANG, batasRuang, bangunRuang } from './ruang.js';
 import { P, T0, jalur, dekat, keS, kurung, diLaut } from './tata.js';
 // Kit yang memasang bentuk lewat tata kota; raw() memakai koordinat dunia apa adanya.
@@ -20,27 +20,29 @@ export function sign(text, sub, w, h, bg = '#fff', fg = '#d7261e', fg2 = '#0a7a3
   x.lineJoin = 'round'; x.lineWidth = s * .16; x.strokeStyle = bg === '#fff' ? '#ffd21f' : '#111'; const y = H * (sub ? .4 : .52); x.strokeText(text, 256, y); x.fillText(text, 256, y);
   if (sub) { let q = H * .22; do { x.font = `700 ${q}px "Nunito Sans", sans-serif`; q -= 1; } while (x.measureText(sub).width > 480); x.fillStyle = fg2; x.fillText(sub, 256, H * .78); }
   const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4;
-  return new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshLambertMaterial({ map: t }));
+  return new T.Mesh(new T.PlaneGeometry(w, h), papan(t));
 }
 export function buildWorld(akar, M, motorM) {
   seed = 7; rects.length = lamps.length = places.length = 0; const scene = new T.Group(); akar.add(scene); let wadah = scene; const grup = {}, ke = id => wadah = id ? grup[id] ||= scene.add(new T.Group()).children.at(-1) : scene; const LURUS = T0.id === 'lurus', lampu = (x, y, z) => { const p = P(x, z); lamps.push([p.x, y, p.z]); };
-  let k = new Kit(), gl = new Kit();
+  Kit0.auto = !!NY; let k = new Kit(), gl = new Kit(), noToko = 0;
   const put = (m, x, y, z, ry = 0, rx = 0) => { const p = P(x, z); m.position.set(p.x, y, p.z); m.rotation.set(rx, ry + p.a, 0, 'YXZ'); wadah.add(m); return m; };
-  const tutup = () => { if (k.p.length) wadah.add(k.mesh()); if (gl.p.length) wadah.add(gl.mesh(glow)); k = new Kit(); gl = new Kit(); };
+  const aset = (n, x, z, ry = 0, s = 1, y = 0) => { const m = put(NY.aset(n), x, y, z, ry); m.scale.setScalar(s); return m; }; // benda buatan Blender
+  const tutup = () => { if (k.p.length) wadah.add(k.mesh()); if (gl.p.length) { const m = gl.mesh(glow); wadah.add(m); } k = new Kit(); gl = new Kit(); };
   // tanah, jalan, trotoar
   k.raw().add(box(620, .2, 560), '#a98a5f', 45, -.12, 0);
-  const pita = (s0, s1, o0, o1, y, col) => { const n = Math.ceil((s1 - s0) / 2.5), v = []; for (let i = 0; i < n; i++) { const a = s0 + (s1 - s0) * i / n, b = s0 + (s1 - s0) * (i + 1) / n, p = [jalur(a, o0), jalur(b, o0), jalur(b, o1), jalur(a, o1)]; for (const q of [0, 2, 1, 0, 3, 2]) v.push(p[q].x, y, p[q].z); } const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(v, 3)); k.raw().add(g, col); }, L = T0.L, e0 = T0.tutup ? 0 : -75, e1 = T0.tutup ? L : L + 75;
-  pita(e0, e1, -5, 5, .035, '#55575a'); for (const s of [-1, 1]) { pita(e0, e1, s > 0 ? 4.9 : -7.4, s > 0 ? 7.4 : -4.9, .1, '#b9b3a4'); for (let q = 0; q < L; q += 1) { const p = jalur(q, s * 5.05); k.raw().add(box(1.03, .17, .3), q % 2 ? '#fff' : '#d7261e', p.x, .025, p.z, 0, p.a); } }
+  const pita = (s0, s1, o0, o1, y, col) => { const n = Math.ceil((s1 - s0) / 2.5), v = [], uv = []; for (let i = 0; i < n; i++) { const a = s0 + (s1 - s0) * i / n, b = s0 + (s1 - s0) * (i + 1) / n, p = [jalur(a, o0), jalur(b, o0), jalur(b, o1), jalur(a, o1)]; for (const q of [0, 2, 1, 0, 3, 2]) { v.push(p[q].x, y, p[q].z); uv.push(q === 1 || q === 2 ? b : a, q > 1 ? o1 : o0); } } const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(v, 3)); g.userData.luv = uv; k.raw().add(g, col); }, L = T0.L, e0 = T0.tutup ? 0 : -75, e1 = T0.tutup ? L : L + 75;
+  pita(e0, e1, -5, 5, .035, '#55575a'); for (const s of [-1, 1]) { pita(e0, e1, s > 0 ? 4.9 : -7.4, s > 0 ? 7.4 : -4.9, .1, '#b9b3a4'); for (let q = 0; q < L; q += 1) { const p = jalur(q, s * 5.05); k.raw().add(box(1.03, .17, .3), NY ? (q % 2 ? '#d2cec4' : '#3a3a3a') : q % 2 ? '#fff' : '#d7261e', p.x, .025, p.z, 0, p.a); } }
   for (let q = 3; q < L - 1; q += 5) { const p = jalur(q); k.raw().add(box(2.4, .02, .18), '#f3e7b0', p.x, .04, p.z, 0, p.a); }
   pita(keS(-57), keS(55), 22, 28, .024, '#978b78'); k.at(0, 28.5).add(box(7.4, .05, 42), '#8d8577', 0, .02, 0);
   k.at(-31, 38.5).add(box(26, .05, 19), '#7d9a45', 0, .01, 0); k.at(13, -16).add(box(19, .05, 11), '#6b6a66', 0, .01, 0);
-  for (let i = 0; i < 120; i++) k.at(-58 + rnd() * 116, 8 + rnd() * 40).add(box(.3 + rnd() * .6, .02, .2 + rnd() * .5), pick(['#95794f', '#bb9c6f', '#8a7048']), 0, .0, 0, 0, rnd() * 3);
+  if (!NY) for (let i = 0; i < 120; i++) k.at(-58 + rnd() * 116, 8 + rnd() * 40).add(box(.3 + rnd() * .6, .02, .2 + rnd() * .5), pick(['#95794f', '#bb9c6f', '#8a7048']), 0, .0, 0, 0, rnd() * 3);
   // tembok keliling
   const tembok = (x, z, w, d) => { k.at(x, z).add(box(w, 2.6, d), '#d8cbb0', 0, 1.3, 0); k.add(box(w + .15, .18, d + .15), '#9c4a32', 0, 2.65, 0); wall(x, z, w, d, 2.7); };
   if (LURUS) { tembok(0, 50, 122, .6); tembok(0, -30, 122, .6); for (const s of [-1, 1]) { tembok(s * 60, 28.5, .6, 43); tembok(s * 60, -18.5, .6, 23); } } else tembok(60, 34.7, .6, 30.6);
   // bangunan
   const shop = (x, z, w, d, h, o) => {
     const ry = z > 0 ? Math.PI : 0; k.at(x, z, ry); gl.at(x, z, ry); wall(x, z, w, d, h); places.push({ ...P(x, z), w, d, sisi: z > 0 ? 1 : -1, col: o.wall, name: o.name.toLowerCase().replace(/(^|\s)\S/g, c => c.toUpperCase()) });
+    if (NY) { aset('t' + noToko++, x, z, ry); const y = h * .5 + 1.9, l = Math.min(w - .6, 7); k.add(box(l + .16, 1.66, .1), '#444', 0, y, d / 2 + .1); if (bisa(x, z)) gl.add(box(.7, .05, .16), '#ffe2b0', 0, 2.36, d / 2 - .8); const f = ry ? -1 : 1; put(sign(o.name, o.sub, l, 1.5, o.bg, o.fg, o.fg2), x, y, z + f * (d / 2 + .16), ry); return; }
     k.add(box(w, h, d), o.wall, 0, h / 2, 0); k.add(box(w + .06, .7, d + .06), o.trim || '#6d4b35', 0, .35, 0);
     if (o.flat) { k.add(box(w + .5, .35, d + .5), '#cfc6b4', 0, h + .1, 0); k.add(cyl(.7, .7, 1.2, 10), '#e07b28', w / 4, h + .95, -d / 5); }
     else { for (const s of [-1, 1]) k.add(box(w + 1, .16, d / 2 + 1.1), o.roof || '#a8452d', 0, h + d * .13, s * (d / 4 + .1), s * .5); k.add(box(w - .1, d * .24, .3), o.wall, 0, h + d * .08, d / 2 - .2); }
@@ -64,21 +66,23 @@ export function buildWorld(akar, M, motorM) {
   const stalls = [];
   const lapak = (x, z, ry) => {
     const [a, b] = pick(terpal), d = pick(dag); k.at(x, z, ry); wall(x, z, ry % Math.PI ? 2.2 : 3.6, ry % Math.PI ? 3.6 : 2.2, 1);
+    if (NY) aset('lapak' + (rnd() * 4 | 0), x, z, ry); else {
     for (const i of [-1.7, 1.7]) for (const j of [-1, 1]) k.add(cyl(.05, .05, 2.6, 5), '#8b6a42', i, 1.3, j);
     for (let i = 0; i < 6; i++) k.add(box(.68, .05, 3.3), i % 2 ? b : a, -1.7 + i * .68, 2.62 + Math.sin(i * 2) * .04, .1, .16);
     k.add(box(3.5, .85, 1.3), '#a87b4c', 0, .43, .25); k.add(box(3.6, .06, 1.5), '#c79a63', 0, .88, .25);
     for (let i = 0; i < 4; i++) { k.add(box(.74, .2, .95), '#6f4d2e', -1.28 + i * .85, 1.0, .25, .12); for (let j = 0; j < 7; j++) k.add(ball(.12 + rnd() * .05, 0), d[(i + j) % 2], -1.5 + i * .85 + (j % 3) * .21, 1.15, -.02 + (j / 3 | 0) * .24); }
+    }
     { const p = P(x, z), a = ry + p.a; stalls.push({ x: p.x - Math.sin(a) * .85, z: p.z - Math.cos(a) * .85, ry: a }); }
   };
   for (let z = 11; z < 47; z += 5.5) if (Math.abs(z - 27.5) > 3) { lapak(-5, z, Math.PI / 2); lapak(5, z, -Math.PI / 2); }
   for (const x of [13, 19]) { lapak(x, 32, Math.PI); lapak(x, 40, 0); }
   // umbul-umbul di atas lorong pasar
   for (let z = 10; z < 48; z += 6) { for (let i = 0; i < 12; i++) k.at(-5 + i * .9, z).add(cyl(0, .2, .38, 3), pick(['#d7261e', '#fff', '#ffd21f', '#0a7a3d', '#1667b7']), 0, 3.75 - Math.sin(i / 11 * Math.PI) * .6, 0, Math.PI, 0, 0, 1, 1, .2); }
-  put(sign('PASAR MODERN RAWAJAYA', 'murah · ramai · awas copet', 8.4, 1.9), 0, 5, 7.9, Math.PI); for (const s of [-1, 1]) k.at(s * 4.2, 8).add(cyl(.14, .18, 6, 6), '#d7261e', 0, 3, 0);
+  put(sign('PASAR MODERN RAWAJAYA', 'murah · ramai · awas copet', 8.4, 1.9), 0, 5, 7.9, Math.PI); if (NY) aset('gapura', 0, 8.12, Math.PI); else for (const s of [-1, 1]) k.at(s * 4.2, 8).add(cyl(.14, .18, 6, 6), '#d7261e', 0, 3, 0);
   // tiang listrik kusut dan lampu jalan
   const kabel = (x0, x1, y, o) => { const A = P(x0, 7.1), B = P(x1, 7.1), l = Math.hypot(B.x - A.x, B.z - A.z), t = Math.atan2(-(B.z - A.z), B.x - A.x); if (l > 45) return; for (let i = 0; i < 8; i++) { const f = t => y - Math.sin(t * Math.PI) * .7, a = i / 8, b = (i + 1) / 8, dx = l / 8, dy = f(b) - f(a), m = (a + b) / 2; k.raw().add(box(Math.hypot(dx, dy), .035, .035), '#17181a', A.x + (B.x - A.x) * m + Math.sin(t) * o, (f(a) + f(b)) / 2, A.z + (B.z - A.z) * m + Math.cos(t) * o, 0, t, Math.atan2(dy, dx)); } };
   for (let x = -45; x <= 45; x += 18) {
-    k.at(x, 7.1).add(cyl(.12, .17, 7.4, 6), '#8f9292', 0, 3.7, 0); k.add(box(1.8, .1, .12), '#6b4b2e', 0, 6.8, 0); k.add(box(.1, .1, 2), '#8f9292', 0, 5.6, -1); k.add(box(.55, .7, .4), '#5e6d63', .3, 5.9, .2);
+    if (NY) aset('tiang', x, 7.1); else k.at(x, 7.1).add(cyl(.12, .17, 7.4, 6), '#8f9292', 0, 3.7, 0), k.add(box(1.8, .1, .12), '#6b4b2e', 0, 6.8, 0), k.add(box(.1, .1, 2), '#8f9292', 0, 5.6, -1), k.add(box(.55, .7, .4), '#5e6d63', .3, 5.9, .2);
     gl.at(x, 7.1).add(box(.4, .12, .6), '#ffe9a8', 0, 5.5, -1.9); lampu(x, 5.2, 5); wall(x, 7.1, .35, .35, 7);
     if (x < 45) for (const o of [-.7, 0, .7]) kabel(x, x + 18, 6.85 - Math.abs(o) * .15, o * .5);
   }
@@ -91,17 +95,18 @@ export function buildWorld(akar, M, motorM) {
   for (let i = 0; i < 8; i++) { motor(6 + i * 2, -17.5, .1, pick(['#d7261e', '#1667b7', '#222', '#0a7a3d', '#f08a1d'])); if (i % 3) motor(6 + i * 2, -13, 3.2, pick(['#d7261e', '#1667b7', '#555', '#e8559a'])); }
   wall(13, -17.5, 16, 1.3, .9); put(sign('PARKIR', 'motor 2.000', 2.4, 1.2, '#1667b7', '#fff', '#ffd21f'), 4, 2.4, -11.4); k.at(4, -11.5).add(cyl(.06, .06, 2.6, 5), '#777', 0, 1.3, 0);
   // gerobak bakso dan becak
-  const gerobak = (x, z, ry, c, t) => { k.at(x, z, ry); wall(x, z, 2, 2, 2); k.add(box(1.9, .8, .9), c, 0, .8, 0); k.add(box(1.8, .7, .8), '#a8d4dd', 0, 1.55, 0); k.add(box(2.3, .1, 1.4), '#d7261e', 0, 2.1, 0); for (const s of [-1, 1]) roda(s * .98, .4, .1, .4); k.add(cyl(.26, .26, .3, 10), '#c9ccd0', .4, 1.35, .1); const m = sign(t, '', 1.7, .5); { const p = P(x, z), a = ry + p.a; m.position.set(p.x + Math.sin(a) * .47, .85, p.z + Math.cos(a) * .47); m.rotation.y = a; } scene.add(m); };
+  const gerobak = (x, z, ry, c, t) => { k.at(x, z, ry); wall(x, z, 2, 2, 2); if (NY) aset('gerobak' + { '#2a8fbf': 0, '#0a7a3d': 1, '#f08a1d': 2, '#d7261e': 3 }[c], x, z, ry); else { k.add(box(1.9, .8, .9), c, 0, .8, 0); k.add(box(1.8, .7, .8), '#a8d4dd', 0, 1.55, 0); k.add(box(2.3, .1, 1.4), '#d7261e', 0, 2.1, 0); for (const s of [-1, 1]) roda(s * .98, .4, .1, .4); k.add(cyl(.26, .26, .3, 10), '#c9ccd0', .4, 1.35, .1); } const m = sign(t, '', 1.7, .5); { const p = P(x, z), a = ry + p.a; m.position.set(p.x + Math.sin(a) * .47, .85, p.z + Math.cos(a) * .47); m.rotation.y = a; } scene.add(m); };
   gerobak(-22, 7.6, Math.PI, '#2a8fbf', 'BAKSO URAT'); gerobak(8.5, -7.6, 0, '#0a7a3d', 'ES DAWET'); gerobak(24.5, 7.8, Math.PI, '#f08a1d', 'PECEL LELE');
   // lapangan dan markas Codet
   for (const x of [-42.5, -19.5]) { k.at(x, 38.5).add(box(.12, 2.4, .12), '#fff', 0, 1.2, -2); k.add(box(.12, 2.4, .12), '#fff', 0, 1.2, 2); k.add(box(.12, .12, 4.1), '#fff', 0, 2.4, 0); }
   shop(42, 44, 14, 7, 3.8, { wall: '#6e6a62', roof: '#5a3a2c', name: 'MARKAS CODET', sub: 'yang tidak berkepentingan minggat', bg: '#151515', fg: '#d7261e', fg2: '#fff' });
-  for (const [x, z] of [[33, 34], [34, 33.2], [51, 35], [50, 34.2]]) { k.at(x, z).add(cyl(.42, .42, 1.1, 10), pick(['#d7261e', '#1667b7', '#d08a1f']), 0, .55, 0); wall(x, z, .8, .8, 1.1); }
+  for (const [x, z] of [[33, 34], [34, 33.2], [51, 35], [50, 34.2]]) { if (NY) aset('tong' + (rnd() * 3 | 0), x, z, x); else k.at(x, z).add(cyl(.42, .42, 1.1, 10), pick(['#d7261e', '#1667b7', '#d08a1f']), 0, .55, 0); wall(x, z, .8, .8, 1.1); }
   gl.at(42, 33).add(cyl(.05, .32, .8, 6), '#ff8a1f', 0, .7, 0); k.at(42, 33).add(cyl(.45, .38, .6, 9), '#3b3b3b', 0, .3, 0); lampu(42, 2.2, 33); wall(42, 33, .9, .9, .7);
+  const dus = (x, z, a, s) => NY ? aset('kardus', x, z, a) : k.model(M.box, x, z, a, s);
   // pohon
   const lega = (x, z, r = .8) => { const p = P(x, z); return !rects.some(b => didalam(b, p.x, p.z, r)) && dekat(p.x, p.z).d > 8; };
-  const pisang = (x, z) => { if (x < 500 && !lega(x, z)) return; k.at(x, z).add(cyl(.13, .2, 2.3, 7), '#93a65a', 0, 1.15, 0); for (let i = 0; i < 7; i++) { const a = i * .9; k.add(box(.5, .05, 1.7), i % 2 ? '#4f9a3a' : '#6cb545', Math.sin(a) * .75, 2.55 - (i % 3) * .1, Math.cos(a) * .75, .35, a); } wall(x, z, .4, .4, 2.4); };
-  const kelapa = (x, z) => { if (x < 500 && !lega(x, z)) return; for (let i = 0; i < 6; i++) k.at(x, z).add(cyl(.13, .17, 1.15, 6), i % 2 ? '#8a6f4d' : '#9c8059', i * i * .035, .55 + i * 1.08, 0, 0, 0, -.06 * i); for (let i = 0; i < 9; i++) { const a = i * .7; k.add(box(.42, .05, 1.5), '#4c8f35', .9 + Math.sin(a) * .8, 6.6, Math.cos(a) * .8, -.12, a); k.add(box(.32, .05, 1.4), '#3f7d2d', .9 + Math.sin(a) * 2, 6.2, Math.cos(a) * 2, .65, a); } for (const a of [0, 2, 4]) k.add(ball(.2), '#8b9a3a', .9 + Math.sin(a) * .25, 6.3, Math.cos(a) * .25); wall(x, z, .5, .5, 6); };
+  const pisang = (x, z) => { if (x < 500 && !lega(x, z)) return; if (NY) { aset('pisang', x, z, x * 1.7 + z, .95 + rnd() * .25); wall(x, z, .4, .4, 2.4); return; } k.at(x, z).add(cyl(.13, .2, 2.3, 7), '#93a65a', 0, 1.15, 0); for (let i = 0; i < 7; i++) { const a = i * .9; k.add(box(.5, .05, 1.7), i % 2 ? '#4f9a3a' : '#6cb545', Math.sin(a) * .75, 2.55 - (i % 3) * .1, Math.cos(a) * .75, .35, a); } wall(x, z, .4, .4, 2.4); };
+  const kelapa = (x, z) => { if (x < 500 && !lega(x, z)) return; if (NY) { aset('kelapa', x, z, x * 1.3 + z, .95 + rnd() * .2); wall(x, z, .5, .5, 6); return; } for (let i = 0; i < 6; i++) k.at(x, z).add(cyl(.13, .17, 1.15, 6), i % 2 ? '#8a6f4d' : '#9c8059', i * i * .035, .55 + i * 1.08, 0, 0, 0, -.06 * i); for (let i = 0; i < 9; i++) { const a = i * .7; k.add(box(.42, .05, 1.5), '#4c8f35', .9 + Math.sin(a) * .8, 6.6, Math.cos(a) * .8, -.12, a); k.add(box(.32, .05, 1.4), '#3f7d2d', .9 + Math.sin(a) * 2, 6.2, Math.cos(a) * 2, .65, a); } for (const a of [0, 2, 4]) k.add(ball(.2), '#8b9a3a', .9 + Math.sin(a) * .25, 6.3, Math.cos(a) * .25); wall(x, z, .5, .5, 6); };
   for (const p of [[-46, 30], [-57, 24], [-14, 46], [-16, 31], [24, 46], [56, 24], [-55, -10], [-22, -24], [30, -24]]) pisang(...p);
   for (const p of [[-45, 46.5], [-17, 24], [27, 22.5], [57, 46], [-57, -26], [2, -24], [57, -24], [-23, 47]]) kelapa(...p);
   // sampah untuk dipulung
@@ -114,30 +119,32 @@ export function buildWorld(akar, M, motorM) {
   // coretan di tembok
   if (LURUS) { put(sign('CODET ISING', '', 7, 1.6, '#d8cbb0', '#151515'), 20, 1.35, 49.6, Math.PI); put(sign('MACAN SENG', '', 6, 1.5, '#d8cbb0', '#b01b14'), -30, 1.35, 49.6, Math.PI); put(sign('RAWABESI KERAS', '', 7, 1.5, '#d8cbb0', '#1667b7'), 20, 1.35, -29.6); }
   // latar rumah di luar tembok
+  const LB = { rumah: 5, ruko: 3, gedung: 3 }, bentuk = (n, x, z, a) => { const j = n.match(/^[a-z]+/)[0], m = NY.aset(j + (Math.abs(Math.round(x * 7 + z * 3)) % LB[j])); m.position.set(x, 0, z); m.rotation.y = a; wadah.add(m); };
+  const latarP = (n, x, z, a, s) => NY ? bentuk(n, x, z, a) : k.polos(M[n], x, z, a, s), latar = (n, x, z, a, s) => { if (!NY) return k.model(M[n], x, z, a, s); const p = P(x, z); bentuk(n, p.x, p.z, a + p.a); };
   const nm = p => Object.keys(M).filter(n => n.startsWith(p)), rumah = nm('rumah'), ruko = nm('ruko'), gedung = nm('gedung');
   if (LURUS) {
-  for (let i = 0; i < 15; i++) { const x = -70 + i * 10; k.model(M[i % 4 === 3 ? pick(ruko) : pick(rumah)], x + rnd() * 2, 57 + rnd() * 2, Math.PI, 5.6 + rnd()); k.model(M[i % 4 === 1 ? pick(ruko) : pick(rumah)], x + rnd() * 2, -37 - rnd() * 2, 0, 5.6 + rnd()); }
-  for (const s of [-1]) for (const [x, z] of [[72, 15], [72, 27], [72, 39], [72, -15], [84, 14], [84, -14], [97, 5], [97, -5]]) k.model(M[pick(ruko)], s * x, z, x > 90 ? -s * Math.PI / 2 : z > 0 ? Math.PI : 0, 7);
-  for (let i = 0; i < 16; i++) k.model(M[pick(gedung)], -90 + i * 12 + rnd() * 5, i % 2 ? 76 + rnd() * 8 : -56 - rnd() * 8, 0, 9 + rnd() * 5);
+  for (let i = 0; i < 15; i++) { const x = -70 + i * 10; latar(i % 4 === 3 ? pick(ruko) : pick(rumah), x + rnd() * 2, 57 + rnd() * 2, Math.PI, 5.6 + rnd()); latar(i % 4 === 1 ? pick(ruko) : pick(rumah), x + rnd() * 2, -37 - rnd() * 2, 0, 5.6 + rnd()); }
+  for (const s of [-1]) for (const [x, z] of [[72, 15], [72, 27], [72, 39], [72, -15], [84, 14], [84, -14], [97, 5], [97, -5]]) latar(pick(ruko), s * x, z, x > 90 ? -s * Math.PI / 2 : z > 0 ? Math.PI : 0, 7);
+  for (let i = 0; i < 16; i++) latar(pick(gedung), -90 + i * 12 + rnd() * 5, i % 2 ? 76 + rnd() * 8 : -56 - rnd() * 8, 0, 9 + rnd() * 5);
   } else {
     const jauh = (x, z, m) => dekat(x, z).d > m && !diLaut(x, z, 9); // rumah latar dan tembok mengikuti bentuk kota
     for (const o of T0.tutup ? [51] : [51, -30]) for (let s = T0.tutup ? 0 : -1; s < L; s += 4 * (o > 0 ? 1 : 1)) { const p = jalur(s + 2, o); if (dekat(p.x, p.z).d < Math.abs(o) - .4 || diLaut(p.x, p.z)) continue; const lebar = 4.3 * (1 + (T0.id === 'lingkaran' ? 1.05 : o / 12) * 0), q = jalur(s, o), q2 = jalur(s + 4, o), l = Math.hypot(q2.x - q.x, q2.z - q.z) + .5; k.raw().add(box(l, 2.6, .6), '#d8cbb0', p.x, 1.3, p.z, 0, p.a); k.add(box(l + .1, .18, .75), '#9c4a32', p.x, 2.65, p.z, 0, p.a); }
     if (!T0.tutup) for (const s of [-1.2, L + 1.2]) for (const [a, b] of [[-30, -7.6], [7.6, 51]]) { const p = jalur(s, (a + b) / 2); if (!diLaut(p.x, p.z)) k.raw().add(box(.6, 2.6, b - a), '#d8cbb0', p.x, 1.3, p.z, 0, p.a); }
     const pos = [], muat = (x, z, r) => pos.every(q => Math.hypot(q[0] - x, q[1] - z) > r + q[2]) && pos.push([x, z, r]);
-    for (const o of T0.tutup ? [58] : [58, -37]) for (let s = T0.tutup ? 0 : -8, i = 0; s < L + (T0.tutup ? 0 : 8); s += 2.2) { const p = jalur(s, o + (o > 0 ? 1 : -1) * rnd() * 2); if (jauh(p.x, p.z, Math.abs(o) - .5) && muat(p.x, p.z, 4.6)) k.polos(M[i++ % 5 === 3 ? pick(ruko) : pick(rumah)], p.x, p.z, p.a + (o > 0 ? Math.PI : 0), 5.6 + rnd()); }
-    for (let s = T0.tutup ? 0 : -20; s < L; s += 6) for (const o of T0.tutup ? [78] : [78, -56]) { const p = jalur(s, o + rnd() * 6); if (jauh(p.x, p.z, Math.abs(o) - 2) && muat(p.x, p.z, 7)) k.polos(M[pick(gedung)], p.x, p.z, p.a, 9 + rnd() * 5); }
-    if (!T0.tutup) for (const [s, d] of [[-14, 0], [L + 14, 0], [-28, 1], [L + 28, 1]]) for (const o of [-14, 15]) { const p = jalur(s, o); if (!diLaut(p.x, p.z, 6)) k.polos(M[pick(ruko)], p.x, p.z, p.a + (o > 0 ? Math.PI : 0), 7); }
+    for (const o of T0.tutup ? [58] : [58, -37]) for (let s = T0.tutup ? 0 : -8, i = 0; s < L + (T0.tutup ? 0 : 8); s += 2.2) { const p = jalur(s, o + (o > 0 ? 1 : -1) * rnd() * 2); if (jauh(p.x, p.z, Math.abs(o) - .5) && muat(p.x, p.z, 4.6)) latarP(i++ % 5 === 3 ? pick(ruko) : pick(rumah), p.x, p.z, p.a + (o > 0 ? Math.PI : 0), 5.6 + rnd()); }
+    for (let s = T0.tutup ? 0 : -20; s < L; s += 6) for (const o of T0.tutup ? [78] : [78, -56]) { const p = jalur(s, o + rnd() * 6); if (jauh(p.x, p.z, Math.abs(o) - 2) && muat(p.x, p.z, 7)) latarP(pick(gedung), p.x, p.z, p.a, 9 + rnd() * 5); }
+    if (!T0.tutup) for (const [s, d] of [[-14, 0], [L + 14, 0], [-28, 1], [L + 28, 1]]) for (const o of [-14, 15]) { const p = jalur(s, o); if (!diLaut(p.x, p.z, 6)) latarP(pick(ruko), p.x, p.z, p.a + (o > 0 ? Math.PI : 0), 7); }
     if (T0.tutup) alunalun();
   }
   function alunalun() { // taman di tengah kota yang melingkar
     const c = new Kit0(), R0 = T0.id === 'lingkaran' ? 17 : 19, batu = (x, z, w, d, h) => rects.push({ x, z, w, d, h, a: 0, c: 1, s: 0, r: Math.hypot(w, d) / 2 }); c.at().add(cyl(R0, R0, .06, 30), '#c9bd9f', 0, .0, 0); c.add(cyl(R0 - 2.5, R0 - 2.5, .06, 30), '#7d9a45', 0, .03, 0); for (const a of [0, 1]) c.add(box(R0 * 2, .06, 2.6), '#c9bd9f', 0, .05, 0, 0, a * Math.PI / 2);
-    c.add(cyl(3.4, 3.7, .7, 14), '#b9b3a4', 0, .35, 0); batu(0, 0, 6, 6, .8); c.add(cyl(.7, 1.3, 4.4, 9), '#6d5138', 0, 2.6, 0); for (let i = 0; i < 7; i++) c.add(cyl(.05, .07, 3.4, 5), '#7c6247', Math.sin(i * .9) * 1.9, 2.6, Math.cos(i * .9) * 1.9); for (const [x, y, z, r] of [[0, 6.6, 0, 3], [2.2, 5.8, 1, 2.2], [-2.1, 5.9, .8, 2.3], [.4, 5.7, -2.3, 2.2], [0, 8.2, .3, 2]]) c.add(ball(r, 1), y > 6 ? '#4f8a3a' : '#5f9a42', x, y, z, 0, 0, 0, 1, .72, 1);
+    c.add(cyl(3.4, 3.7, .7, 14), '#b9b3a4', 0, .35, 0); batu(0, 0, 6, 6, .8); if (NY) { const m = NY.aset('beringin'); scene.add(m); } else { c.add(cyl(.7, 1.3, 4.4, 9), '#6d5138', 0, 2.6, 0); for (let i = 0; i < 7; i++) c.add(cyl(.05, .07, 3.4, 5), '#7c6247', Math.sin(i * .9) * 1.9, 2.6, Math.cos(i * .9) * 1.9); for (const [x, y, z, r] of [[0, 6.6, 0, 3], [2.2, 5.8, 1, 2.2], [-2.1, 5.9, .8, 2.3], [.4, 5.7, -2.3, 2.2], [0, 8.2, .3, 2]]) c.add(ball(r, 1), y > 6 ? '#4f8a3a' : '#5f9a42', x, y, z, 0, 0, 0, 1, .72, 1); }
     for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 + Math.PI / 8, x = Math.sin(a) * (R0 - 4), z = Math.cos(a) * (R0 - 4); c.at(x, z, a); c.add(box(2, .12, .55), '#a87b4c', 0, .5, 0); c.add(box(2, .5, .1), '#a87b4c', 0, .85, .26); for (const s of [-.8, .8]) c.add(box(.1, .5, .5), '#444', s, .25, 0); rects.push({ x, z, w: 2, d: .7, h: .9, a, c: Math.cos(a), s: Math.sin(a), r: 1.2 }); }
     for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + Math.PI / 4, x = Math.sin(a) * 9, z = Math.cos(a) * 9; c.at(x, z).add(cyl(.08, .12, 3.6, 6), '#33383c', 0, 1.8, 0); gl.raw().add(ball(.28), '#ffe9a8', x, 3.75, z); lamps.push([x, 3.7, z]); batu(x, z, .3, .3, 3); }
     scene.add(c.mesh()); places.push({ x: 0, z: 0, a: 0, w: 0, d: 0, col: '#7d9a45', name: 'Alun-alun' });
   }
   for (const [n, x, z, d] of [['police', 50, 3.7, -1], ['ambulance', 36, 3.7, -1], ['garbage-truck', -38, -3.7, 1], ['van', 8, -3.7, 1]]) { k.model(M[n], x, z, d * Math.PI / 2, 1.3); wall(x, z, 3.9, 2.1, 2); }
-  for (const [x, z] of [[21.4, -11.2], [21.4, -19.4], [4.6, -19.6]]) k.model(M.cone, x, z, 0, 1.4); for (const [x, z, a] of [[8.4, 14, .3], [8.6, 15.2, 1], [-8.4, 33, .7], [25, 34, 0], [25.2, 35.2, .4]]) { k.model(M.box, x, z, a, 1.5); wall(x, z, .8, .8, .8); }
+  for (const [x, z] of [[21.4, -11.2], [21.4, -19.4], [4.6, -19.6]]) k.model(M.cone, x, z, 0, 1.4); for (const [x, z, a] of [[8.4, 14, .3], [8.6, 15.2, 1], [-8.4, 33, .7], [25, 34, 0], [25.2, 35.2, .4]]) { dus(x, z, a, 1.5); wall(x, z, .8, .8, .8); }
   // ruang dalam: sel dan bangsal
   const room = (a, wallc, floor) => { const [x0, x1, z0, z1] = a, w = x1 - x0 + 1, d = z1 - z0 + 1, x = (x0 + x1) / 2, z = (z0 + z1) / 2; k.at(x, z).add(box(w, .2, d), floor, 0, -.1, 0); for (const s of [-1, 1]) for (const [y, h, c] of [[2.15, 2.5, wallc], [.45, .9, '#7c8a80']]) { k.add(new T.PlaneGeometry(w, h), c, 0, y, s * (d / 2 - .15), 0, s > 0 ? Math.PI : 0); k.add(new T.PlaneGeometry(d, h), c, s * (w / 2 - .15), y, 0, 0, -s * Math.PI / 2); } };
   tutup(); ke('sel'); room(AREA.sel, '#a8a89a', '#6d6d68'); for (let i = 0; i < 12; i++) k.at(596.4 + i * .85, 2.6).add(cyl(.05, .05, 3, 6), '#33383c', 0, 1.5, 0); wall(601, 2.6, 10, .2, 1.3);
@@ -167,20 +174,20 @@ export function buildWorld(akar, M, motorM) {
   k.at(130, 27.5); for (const s of [-1.6, 1.6]) for (const q of [-1.6, 1.6]) { k.add(box(.28, 10, .28), '#d9a51f', s, 5, q); wall(130 + s, 27.5 + q, .4, .4, 5); } k.add(box(3.8, .5, 16), '#d9a51f', 0, 10, 4); k.add(box(.06, 4, .06), '#222', 0, 8, 10); k.add(box(2.2, 1.6, 2), '#e9e4d8', 0, 8.6, 0);
   const perahu = (x, z, ry, c, s = 1) => { k.at(x, z, ry); k.add(box(2.4 * s, .9 * s, 7 * s), c, 0, .4 * s, 0); k.add(cyl(0, 1.7 * s, 2.4 * s, 4), c, 0, .4 * s, 4.6 * s, Math.PI / 2, 0, 0, 1, 1, .38); k.add(box(2.5 * s, .14 * s, 7.1 * s), '#fff', 0, .86 * s, 0); k.add(box(1.8 * s, 1.6 * s, 2.4 * s), '#f0f0ea', 0, 1.7 * s, -1.6 * s); k.add(box(1.84 * s, .6 * s, 2 * s), '#20303c', 0, 1.95 * s, -1.6 * s); k.add(cyl(.05 * s, .07 * s, 4 * s, 5), '#7a5b3c', 0, 2.8 * s, 1.2 * s); };
   perahu(120.5, 44, 0, '#d7261e', 1.7); perahu(100, 42, 1.2, '#0a7a3d'); perahu(86, 47, -.8, '#1667b7'); perahu(140, 44, 1.6, '#f08a1d'); perahu(72, 52, .4, '#7b3f8c', 1.4);
-  for (const x of [62, 78, 94, 113, 132, 147]) { k.at(x, 7.1).add(cyl(.12, .17, 7.4, 6), '#8f9292', 0, 3.7, 0); k.add(box(1.8, .1, .12), '#6b4b2e', 0, 6.8, 0); k.add(box(.1, .1, 2), '#8f9292', 0, 5.6, -1); gl.at(x, 7.1).add(box(.4, .12, .6), '#ffe9a8', 0, 5.5, -1.9); lampu(x, 5.2, 5); wall(x, 7.1, .35, .35, 7); } lampu(100, 5, 26); lampu(128, 5, 27);
-  for (const p of [[75.5, -25], [103, -24], [131, -25], [147, -23]]) kelapa(...p); for (const p of [[63.5, 22], [89, -24], [117, -23]]) pisang(...p); for (const [x, z] of [[92.5, 20], [93.4, 21], [116, 20.6], [135, 21], [76, 21]]) { k.model(M.box, x, z, x, 1.6); wall(x, z, .9, .9, .9); } gerobak(116, 8, Math.PI, '#d7261e', 'SATE KERE');
+  for (const x of [62, 78, 94, 113, 132, 147]) { if (NY) aset('tiang', x, 7.1); else k.at(x, 7.1).add(cyl(.12, .17, 7.4, 6), '#8f9292', 0, 3.7, 0), k.add(box(1.8, .1, .12), '#6b4b2e', 0, 6.8, 0), k.add(box(.1, .1, 2), '#8f9292', 0, 5.6, -1); gl.at(x, 7.1).add(box(.4, .12, .6), '#ffe9a8', 0, 5.5, -1.9); lampu(x, 5.2, 5); wall(x, 7.1, .35, .35, 7); } lampu(100, 5, 26); lampu(128, 5, 27);
+  for (const p of [[75.5, -25], [103, -24], [131, -25], [147, -23]]) kelapa(...p); for (const p of [[63.5, 22], [89, -24], [117, -23]]) pisang(...p); for (const [x, z] of [[92.5, 20], [93.4, 21], [116, 20.6], [135, 21], [76, 21]]) { dus(x, z, x, 1.6); wall(x, z, .9, .9, .9); } gerobak(116, 8, Math.PI, '#d7261e', 'SATE KERE');
   for (const [n, x, z, d] of [['truck-flat', 92, 3.7, -1], ['garbage-truck', 128, 3.7, -1], ['van', 76, -3.7, 1], ['suv', 118, -3.7, 1]]) { k.model(M[n], x, z, d * Math.PI / 2, 1.3); wall(x, z, 3.9, 2.1, 2); }
-  if (LURUS) { for (let i = 0; i < 8; i++) k.model(M[i % 3 === 1 ? pick(ruko) : pick(rumah)], 80 + i * 10 + rnd() * 2, -37 - rnd() * 2, 0, 5.6 + rnd()); for (let i = 0; i < 6; i++) k.model(M[pick(gedung)], 102 + i * 13, -56 - rnd() * 8, 0, 9 + rnd() * 5); for (const [x, z] of [[162, 15], [162, 27], [162, -15], [174, 14], [174, -14], [187, 5], [187, -5]]) k.model(M[pick(ruko)], x, z, x > 180 ? -Math.PI / 2 : z > 0 ? Math.PI : 0, 7); }
+  if (LURUS) { for (let i = 0; i < 8; i++) latar(i % 3 === 1 ? pick(ruko) : pick(rumah), 80 + i * 10 + rnd() * 2, -37 - rnd() * 2, 0, 5.6 + rnd()); for (let i = 0; i < 6; i++) latar(pick(gedung), 102 + i * 13, -56 - rnd() * 8, 0, 9 + rnd() * 5); for (const [x, z] of [[162, 15], [162, 27], [162, -15], [174, 14], [174, -14], [187, 5], [187, -5]]) latar(pick(ruko), x, z, x > 180 ? -Math.PI / 2 : z > 0 ? Math.PI : 0, 7); }
   trash.push(...[[75, 26.5], [109, 22], [137, -24], [89, -22], [146, 21.5]].map(([x, z]) => { const m = trash[0].m.clone(), p = P(x, z); m.position.set(p.x, 0, p.z); scene.add(m); return { x: p.x, z: p.z, m, back: 0 }; })); tutup();
   // kapal dan pulau
-  ke('kapal');   k.at(1604, 0); k.add(box(330, .1, 330), '#2f7fa0', 0, -1.6, 0); k.add(box(19, 1.8, 9), '#d7261e', 0, -1, 0); k.add(cyl(0, 4.5, 6, 4), '#d7261e', 12.4, -1, 0, 0, 0, -Math.PI / 2, .28, 1, 1); k.add(box(19, .14, 9), '#a87b4c', 0, -.07, 0); for (let i = -9; i < 9.5; i += 1) k.add(box(.05, .02, 9), '#7f5a35', i, .01, 0); for (const s of [-1, 1]) { k.add(box(19, .08, .1), '#fff', 0, 1, s * 4.4); k.add(box(19, .08, .1), '#fff', 0, .55, s * 4.4); for (let i = -9; i <= 9; i += 1.5) k.add(box(.08, 1, .08), '#fff', i, .5, s * 4.4); } k.add(box(5, 2.8, 5), '#f0f0ea', -5, 1.4, 0); k.add(box(5.1, .8, 4.4), '#20303c', -5, 1.9, 0); k.add(box(5.6, .2, 5.6), '#1667b7', -5, 2.9, 0); k.add(cyl(.5, .6, 2.6, 10), '#ffd21f', -5.6, 4.2, 0); wall(1599, 0, 5, 5, 3); for (const [x, z] of [[4, -2.6], [5.1, -2.4], [6.6, 2.7]]) { k.model(M.box, 1604 + x, z, x, 1.6); wall(1604 + x, z, .9, .9, .9); } lampu(1604, 4, 0); tutup(); ke('pulau');
+  ke('kapal');   k.at(1604, 0); k.add(box(330, .1, 330), '#2f7fa0', 0, -1.6, 0); k.add(box(19, 1.8, 9), '#d7261e', 0, -1, 0); k.add(cyl(0, 4.5, 6, 4), '#d7261e', 12.4, -1, 0, 0, 0, -Math.PI / 2, .28, 1, 1); k.add(box(19, .14, 9), '#a87b4c', 0, -.07, 0); for (let i = -9; i < 9.5; i += 1) k.add(box(.05, .02, 9), '#7f5a35', i, .01, 0); for (const s of [-1, 1]) { k.add(box(19, .08, .1), '#fff', 0, 1, s * 4.4); k.add(box(19, .08, .1), '#fff', 0, .55, s * 4.4); for (let i = -9; i <= 9; i += 1.5) k.add(box(.08, 1, .08), '#fff', i, .5, s * 4.4); } k.add(box(5, 2.8, 5), '#f0f0ea', -5, 1.4, 0); k.add(box(5.1, .8, 4.4), '#20303c', -5, 1.9, 0); k.add(box(5.6, .2, 5.6), '#1667b7', -5, 2.9, 0); k.add(cyl(.5, .6, 2.6, 10), '#ffd21f', -5.6, 4.2, 0); wall(1599, 0, 5, 5, 3); for (const [x, z] of [[4, -2.6], [5.1, -2.4], [6.6, 2.7]]) { dus(1604 + x, z, x, 1.6); wall(1604 + x, z, .9, .9, .9); } lampu(1604, 4, 0); tutup(); ke('pulau');
   k.at(1018, 0); k.add(box(330, .1, 330), '#3f9fbf', 0, -.35, 0); k.add(cyl(22, 25, .5, 26), '#e8cf93', 0, -.25, 0, 0, 0, 0, 1, 1, .78); k.add(cyl(12, 14, .3, 18), '#8fae52', -3, -.08, -3, 0, 0, 0, 1, 1, .7); k.add(box(3.4, .2, 16), '#8a6a45', 10, .02, 16); for (const [x, z] of [[1006, -9], [1012, -11], [1026, -9], [1031, -4], [1005, 5], [1022, -11.5]]) kelapa(x, z); for (const [x, z] of [[1016, -10], [1029, 3]]) pisang(x, z);
   k.at(1012, -5); k.add(box(6, .2, 4.4), '#8a6a45', 0, .1, 0); for (const s of [-2.7, 2.7]) for (const q of [-1.9, 1.9]) k.add(cyl(.12, .14, 3, 6), '#6d5132', s, 1.5, q); for (const s of [-1, 1]) k.add(box(7, .16, 3.1), '#c79a4e', 0, 3.5, s * 1.25, s * .5); k.add(box(5, .9, .8), '#a87b4c', 0, .65, 1.2); wall(1012, -4.6, 6, 3.6, 3); perahu(1032.5, 19, 0, '#d7261e', 1.4); lampu(1018, 4, 0); tutup(); ke();
   bangunRuang({ Kit: Kit0, solid, glow, wall, lampu, motor: motorM, grup: id => { const g = ke(id); ke(); return g; } });
   const cars = [['sedan', 30, 1], ['truck-flat', 90, 1], ['suv', 70, -1], ['taxi', 10, -1], ['van', 135, -1], ['sedan', 170, 1], ['truck-flat', 200, -1]].map(([n, s, d]) => { const c = new Kit0(); c.model(M[n], 0, 0, d * Math.PI / 2, 1.3); const m = c.mesh(); scene.add(m); return { m, s: s / 210 * T0.L, d, v: 6, honk: 0, x: 0, z: 0, a: 0 }; });
   // pelaminan di belakang bank
   { const c = new Kit(); c.at(17, 21.3); c.add(box(6, .35, 2.6), '#b01b14', 0, .17, 0); c.add(box(6, 3, .14), '#fff6cf', 0, 1.8, -1.15); for (let i = -2; i < 3; i++) c.add(box(.5, 2.8, .16), i % 2 ? '#e8559a' : '#ffd21f', i * 1.25, 1.8, -1.12); for (const s of [-.65, .65]) { c.add(box(.95, .5, .8), '#d9a51f', s, .6, -.4); c.add(box(.95, .9, .14), '#d9a51f', s, 1.1, -.75); } for (const s of [-2.8, 2.8]) { c.add(cyl(.08, .1, 3.4, 6), '#d9a51f', s, 1.7, 1.1); for (let i = 0; i < 6; i++) c.add(ball(.2, 0), ['#fff', '#e8559a', '#d7261e'][i % 3], s + (i % 2) * .16, .9 + i * .42, 1.1); } wall(17, 20.9, 6, 1.9, .9); scene.add(c.mesh()); put(sign('PELAMINAN', 'Pak RT siap jadi saksi', 4.4, 1), 17, 3.75, 22.3, 0); lampu(17, 3, 24); }
-  return { stalls, motors, trash, cars, akar: scene, grup };
+  Kit0.auto = false; return { stalls, motors, trash, cars, akar: scene, grup };
 }
 // tabrakan lingkaran lawan kotak (kotak boleh miring)
 export function collide(p, r, area) {
