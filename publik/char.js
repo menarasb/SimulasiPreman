@@ -1,10 +1,11 @@
 // Karakter low-poly bersendi dan animasinya. Arah depan = +z.
 import * as T from './three.module.min.js';
-import { Kit, box, cyl, ball } from './kit.js';
+import { Kit, box, cyl, ball, NY } from './kit.js';
 const part = f => { const k = new Kit(); f(k); return k.mesh(); };
 export const SKIN = ['#8d5a3b', '#a56b45', '#b97d55', '#7a4a30'];
 export function makeChar(o = {}) {
   const c = { skin: SKIN[1], shirt: '#d7261e', pants: '#2c3e55', hair: '#17130f', hat: '', ...o };
+  if (NY?.orang) return { ...NY.orang(c), ph: Math.random() * 6, act: '', at: 0, speed: 0, guard: false, base: '' };
   const g = new T.Group(), b = new T.Group(); g.add(b);
   const J = (parent, x, y, z, f) => { const m = part(f); m.position.set(x, y, z); parent.add(m); return m; };
   const torso = J(b, 0, .92, 0, k => {
@@ -66,6 +67,7 @@ export function makeChar(o = {}) {
   g.scale.setScalar(c.scale || 1);
   return { g, b, torso, head, al, fl, ar, fr, ll, sl, lr, sr, ph: Math.random() * 6, act: '', at: 0, speed: 0, guard: false, base: '' };
 }
+export const pegang = (c, m) => { if (c.genggam) m.position.copy(c.genggam).y += .28; c.fr.add(m); }; // senjata di genggaman tangan kanan
 export function play(c, act) { c.act = act; c.at = 0; }
 // ---- animasi: klip Quaternius yang sudah dipindahkan ke sendi kita, ditambah beberapa pose buatan ----
 // Paha dan betis hanya boleh mengayun, tanpa puntiran. Puntiran dari klip asli kadang melompat setengah putaran, lalu betis ikut terlempar ke atas.
@@ -80,6 +82,7 @@ function sample(name, t, loop, q = Q, p = P) {
   for (let m = 0; m < 11; m++) { const o = 3 + m * 4; q[m].set(f[I + o], f[I + o + 1], f[I + o + 2], f[I + o + 3]).slerp(q1.set(f[K + o], f[K + o + 1], f[K + o + 2], f[K + o + 3]), k); }
 }
 const bend = (i, x, y = 0, z = 0) => Q[i].setFromEuler(eu.set(x, y, z));
+const rapat = (q, k) => { arah.copy(TURUN).applyQuaternion(q); arah.x *= k; q.setFromUnitVectors(TURUN, arah.normalize()); };
 export function animate(c, dt) {
   c.at += dt; const sp = c.speed, a = c.act; let k = 14;
   const [clip, pace] = sp <= .1 ? [c.guard ? 'siap' : c.base || 'diam', 1] : sp < 2.2 ? ['jalan', sp / 1.35] : sp < 4 ? ['lari', sp / 3.2] : ['kencang', sp / 5.6];
@@ -97,5 +100,6 @@ export function animate(c, dt) {
   else if (a === 'ride') { sample('diam', 0, true); P.set(0, -.06, -.28); bend(1, .28); bend(2, -.2); bend(3, -.95, 0, .12); bend(4, -.35); bend(5, -.95, 0, -.12); bend(6, -.35); bend(7, -1.25, 0, .16); bend(8, 1.35); bend(9, -1.25, 0, -.16); bend(10, 1.35); k = 20; }
   else if (a === 'wave') { bend(5, -2.7, 0, .2 + Math.sin(c.at * 9) * .3); bend(6, -.4); }
   else if (a === 'push') { const d = .5 + .5 * Math.sin(c.at * 6); for (let i = 1; i < 11; i++) Q[i].identity(); bend(0, 1.42); P.set(0, .1 + d * .16, -.8); bend(3, -1.5 + (1 - d) * .9); bend(4, -(1 - d) * 1.5); bend(5, -1.5 + (1 - d) * .9); bend(6, -(1 - d) * 1.5); bend(2, -.6); }
+  if (c.kulit && a !== 'ko' && a !== 'dodge' && a !== 'push') for (const i of [7, 8, 9, 10]) rapat(Q[i], a === 'ride' ? 1 : .45); // tubuh realistis berdiri lebih rapat
   const t = Math.min(1, k * dt); c.b.position.lerp(P, t); for (let i = 0; i < 11; i++) c[JOINT[i]].quaternion.slerp(Q[i], t);
 }

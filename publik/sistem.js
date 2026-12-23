@@ -1,6 +1,6 @@
 // Sistem lanjutan: barang, kerja, kursus, hunian, usaha, saham, klub, balap, kapal, geng, wilayah, prestasi, dan panel HP.
 import * as T from './three.module.min.js';
-import { Kit, box, cyl } from './kit.js';
+import { Kit, box, cyl, NY } from './kit.js';
 import { sign, AREA } from './world.js';
 import { RUANG } from './ruang.js';
 import { openShared } from './net.js';
@@ -12,10 +12,12 @@ import { pasangObrol } from './obrol.js';
 export const maxMood = S => I.HUNIAN[S.rumah][2] + (S.naik.mood || 0) * 15 + (S.pasangan?.sah ? 40 : 0);
 export const HARGA = (i, t = Date.now()) => { const m = t / 6e4, h = n => { const v = Math.sin(n * 127.1 + i * 311.7) * 43758.5453; return v - Math.floor(v); }, ns = (x, k) => { const a = Math.floor(x), f = x - a, u = f * f * (3 - 2 * f); return (h(a + k) * (1 - u) + h(a + 1 + k) * u - .5) * 2; }, v = I.SAHAM[i][3]; return Math.max(1, Math.round(I.SAHAM[i][2] * Math.exp(v * (.5 * ns(m / 1440, 0) + .28 * ns(m / 170, 5e3) + .07 * ns(m / 8, 9e3))))); };
 export function motorMesh(c) {
+  if (NY) { const [n, w] = { '#1667b7': ['bebek', '#235f94'], '#0a7a3d': ['duatak', '#23633f'], '#d7261e': ['sport', '#a3221c'], '#ffd21f': ['bebek', '#c79a1c'], '#e8559a': ['bebek', '#b04a72'] }[c] || ['duatak', '#c4701c']; return NY.kendaraan(n, w, true); }
   const k = new Kit(); for (const j of [-.62, .62]) { k.add(cyl(.31, .31, .11, 12), '#191919', 0, .31, j, 0, 0, Math.PI / 2); k.add(cyl(.14, .14, .13, 8), '#c9ccd0', 0, .31, j, 0, 0, Math.PI / 2); }
   k.add(box(.22, .3, .9), c, 0, .58, -.12); k.add(box(.26, .1, .85), '#141414', 0, .78, -.25); k.add(box(.26, .55, .13), c, 0, .72, .46, -.3); k.add(box(.62, .05, .05), '#222', 0, 1.04, .4); k.add(cyl(.05, .06, .6, 6), '#b8bcc0', .17, .34, -.5, Math.PI / 2); k.add(box(.15, .12, .06), '#fff3c4', 0, .92, .56); return k.mesh();
 }
 export function senjataMesh(id) {
+  if (NY) return NY.aset('s_' + id);
   const k = new Kit(), z = Math.PI / 2; if (id === 'kunci') { k.add(cyl(.025, .025, .42, 6), '#aeb4b8', 0, -.28, .2, z); k.add(box(.13, .05, .1), '#aeb4b8', 0, -.28, .42); } else if (id === 'pentung') k.add(cyl(.045, .035, .62, 8), '#17181a', 0, -.28, .28, z); else if (id === 'rantai') for (let i = 0; i < 8; i++) k.add(box(.06, .06, .09), i % 2 ? '#c9ccd0' : '#7c8286', 0, -.3 - i * .055, .03 + (i % 2) * .02); else if (id === 'golok') { k.add(box(.03, .12, .5), '#c9ccd0', 0, -.28, .34); k.add(cyl(.03, .03, .16, 6), '#5a3a22', 0, -.28, .02, z); } else { k.add(cyl(.03, .03, 1.1, 6), '#7c8286', 0, -.28, .3, z); k.add(box(.22, .04, .4), '#0f7f86', 0, -.28, .95); } return k.mesh();
 }
 export function pasang(G) {

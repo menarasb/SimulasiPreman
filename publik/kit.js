@@ -4,7 +4,7 @@ export let solid = new T.MeshLambertMaterial({ vertexColors: true }), NY = null;
 export const pakaiNyata = n => { NY = n; solid = n.bahan; n.kabut(glow); }; // dipanggil sekali sebelum kota dibangun
 export const papan = map => NY ? NY.kabut(new T.MeshStandardMaterial({ map, roughness: .55 })) : new T.MeshLambertMaterial({ map });
 // Tampilan realistis: warna benda menentukan bahannya. [nomor lapis, warna pengganti]
-const BAHAN = {}, SKALA = [1.5, 4.6, 2.5, 1.2, 2.2, 1, 3, 1.8, 5, 4, 1.5, 1.2, 8, 2], daftar = (l, s) => s.split(' ').forEach(q => { const [a, b] = q.split('>'); BAHAN[a] = [l, b || a]; });
+const BAHAN = {}, SKALA = [1.5, 4.6, 2.5, 1.2, 2.2, 1, 3, 1.8, 5, 4, 1.5, 1.2, 8, 2, 2.5, 1], daftar = (l, s) => s.split(' ').forEach(q => { const [a, b] = q.split('>'); BAHAN[a] = [l, b || a]; });
 daftar(8, '#a98a5f>#8d7a5f #e8cf93>#d8c79c'); daftar(6, '#55575a>#4d4d4e #6b6a66>#5b5a57'); daftar(7, '#b9b3a4>#aaa294 #8d8577>#9c9282 #c9bd9f>#aea48e'); daftar(9, '#7d9a45>#5c6a36 #8fae52>#6b7a3e'); daftar(12, '#3f93b8>#2f6675 #2f7fa0>#255a6c #3f9fbf>#38808c');
 daftar(1, '#d8cbb0>#c4baa4 #a8a89a #dcebe4>#cfdad4 #7c8a80'); daftar(2, '#978b78>#9a9184 #8f8c84 #c9c3b4>#b9b3a6 #cfc6b4 #6d6d68 #c5d4cd>#b8c0bb'); daftar(4, '#9c4a32>#97503c'); daftar(11, '#8f9292 #c9ccd0 #777 #b8bcc0 #d9a51f>#b98d2a #444 #33383c');
 daftar(3, '#8b6a42 #a87b4c #c79a63 #c79a64 #6f4d2e #6b4b2e #8a6a45 #6d5132 #5d4630 #6b4326 #8a5f3c #7a5b3c #7f5a35 #c79a4e #6d5138 #7c6247 #8a6f4d #9c8059');

@@ -1,7 +1,7 @@
 import * as T from './three.module.min.js';
 import { buildWorld, collide, clear, didalam, rects, lamps, AREA } from './world.js';
 import { RUANG } from './ruang.js';
-import { makeChar, animate, play, setAnim, SKIN } from './char.js';
+import { makeChar, animate, play, setAnim, SKIN, pegang } from './char.js';
 import * as Peta from './peta.js';
 import { atur, P, U, T0, BENTUK, dekat, diLaut, jalur as jalurP, keS, keX } from './tata.js';
 import { pasang, maxMood as mm0, senjataMesh, motorMesh } from './sistem.js';
@@ -30,6 +30,7 @@ const scene = new T.Scene(), cam = new T.PerspectiveCamera(58, 1, .1, 170); scen
 const hemi = new T.HemisphereLight('#fff', '#a8794a', 1.4), sun = new T.DirectionalLight('#fff', 2.6); scene.add(hemi, sun, sun.target);
 sun.castShadow = true; sun.shadow.mapSize.set(touch ? 1024 : 2048, touch ? 1024 : 2048); Object.assign(sun.shadow.camera, { left: -26, right: 26, top: 26, bottom: -26, far: 90 }); sun.shadow.bias = -.0006; sun.shadow.normalBias = .04;
 if (realistis()) try { const { muatNyata } = await import('./nyata.js'); pakaiNyata(await muatNyata(ren, scene, touch, v => { $('load').textContent = `Memuat kota realistis ${Math.round(v * 100)}%`; })); } catch (e) { console.warn('tampilan realistis gagal dimuat, memakai tampilan ringan', e); }
+if (NY) { sun.shadow.bias = -.00015; sun.shadow.normalBias = .012; } // bayangan menempel ke roda dan kaki
 atur(S.tata); const world = buildWorld(scene, MODEL, motorMesh), lin = (x, z) => { const p = P(x, z); return [p.x, p.z]; }, pts = [0, 1, 2, 3].map(() => { const l = new T.PointLight('#ffc873', 0, 17, 1.6); scene.add(l); return l; });
 const size = () => { const w = innerWidth, h = innerHeight; ren.setPixelRatio(Math.min(devicePixelRatio, touch ? 1.3 : 1.75)); ren.setSize(w, h, false); cam.aspect = w / h; cam.fov = w < h ? 72 : 58; cam.updateProjectionMatrix(); }; addEventListener('resize', size); size();
 
@@ -40,7 +41,7 @@ function person(kind, x, z, look, o = {}) {
   const c = makeChar({ skin: pick(SKIN), ...look }), p = { kind, c, x, z, ry: o.ry ?? R() * 6, vx: 0, vz: 0, hp: 60, max: 60, stat: { otot: 10, kebal: 10, gesit: 10, licin: 10 }, cd: 0, st: 'idle', wait: R() * 3, home: [x, z], area: 'kota', ...o };
   if (o.name) { p.tag = label(o.name, o.color); c.g.add(p.tag); } scene.add(c.g); all.push(p); return p;
 }
-const drop = p => { scene.remove(p.c.g); p.c.g.traverse(o => { o.geometry?.dispose?.(); if (o.isSprite) { o.material.map.dispose(); o.material.dispose(); } }); const i = all.indexOf(p); if (i >= 0) all.splice(i, 1); };
+const drop = p => { scene.remove(p.c.g); p.c.g.traverse(o => { o.geometry?.dispose?.(); o.skeleton?.dispose(); if (o.isSprite) { o.material.map.dispose(); o.material.dispose(); } }); const i = all.indexOf(p); if (i >= 0) all.splice(i, 1); };
 const WALK = [], links = [];
 function jejak() { // titik jalan kaki warga, dihitung ulang untuk tiap bentuk kota
   WALK.length = links.length = 0; const T = (x, z) => { const [a, b] = lin(x, z); if (!rects.some(r => didalam(r, a, b, .45))) WALK.push([a, b]); }, J = (s, o) => { const p = jalurP(s, o); if (!rects.some(r => didalam(r, p.x, p.z, .45))) WALK.push([p.x, p.z]); };
@@ -66,7 +67,7 @@ const codet = person('codet', ...lin(42, 36.5), { shirt: '#151515', pants: '#5a2
 let hansip = [];
 const me = { kind: 'aku', x: S.x, z: S.z, ry: 0, c: null, cd: 0, combo: 0, comboT: 0, inv: 0, fight: null, fightT: 0, sayN: 0 };
 const peers = new Map();
-const bersih = c => c.g.traverse(o => o.isMesh && o.geometry.dispose()), dress = () => { if (me.c) { scene.remove(me.c.g); bersih(me.c); } me.c = makeChar({ ...rupa(S.gaya, S.shirt), skin: SKIN[1] }); if (S.senjata) me.c.fr.add(senjataMesh(S.senjata)); scene.add(me.c.g); }; dress();
+const bersih = c => c.g.traverse(o => { if (o.isMesh) o.geometry.dispose(); o.skeleton?.dispose(); }), dress = () => { if (me.c) { scene.remove(me.c.g); bersih(me.c); } me.c = makeChar({ ...rupa(S.gaya, S.shirt), skin: SKIN[1] }); if (S.senjata) pegang(me.c, senjataMesh(S.senjata)); scene.add(me.c.g); }; dress();
 const beacon = new T.Group(); { const m = new T.MeshBasicMaterial({ color: '#ffd21f', transparent: true, opacity: .16, side: T.DoubleSide, depthWrite: false }), a = new T.Mesh(new T.CylinderGeometry(.7, .7, 9, 16, 1, true), m), b = new T.Mesh(new T.ConeGeometry(.4, .7, 4), new T.MeshBasicMaterial({ color: '#ffd21f' })); a.position.y = 4.5; b.rotation.x = Math.PI; b.position.y = 3.2; b.name = 'cone'; beacon.add(a, b); scene.add(beacon); }
 
 // ---------- suara ----------
@@ -195,7 +196,7 @@ function push(f) { if (!net || !started) return; const u = U(me.x, me.z); net.se
 connect({
   count: n => { online = n; $('on').textContent = n > 1 ? `${n} pemain di sini` : 'Kamu sendirian'; },
   leave: id => { const p = peers.get(id); if (p) { drop(p); peers.delete(id); if (me.fight === p) me.fight = null; } },
-  peer: s => { { const q = P(s.x, s.z); s.lx = s.x; s.lz = s.z; s.lr = s.ry; s.x = q.x; s.z = q.z; s.ry += q.a; } let p = peers.get(s.id); if (!p || p.name !== s.name || p.lvl !== s.lvl || p.shirt !== s.shirt || p.gaya !== s.gaya || p.w !== s.w || p.geng !== s.geng) { if (p) drop(p); p = person('peer', s.x, s.z, rupa(bacaSandi(s.gaya), s.shirt), { ...s, tx: s.x, tz: s.z, name: `${s.geng ? `[${s.geng}] ` : ''}${s.name} Lv ${s.lvl}`, color: '#8fd8ff' }); Object.assign(p, { name: s.name, max: 1, last: '' }); if (['kunci', 'pentung', 'rantai', 'golok', 'dayung'].includes(s.w)) p.c.fr.add(senjataMesh(s.w)); peers.set(s.id, p); } if (s.sayN > (p.sayN0 ?? s.sayN) && s.say) { float(s.x, 2.7, s.z, s.say, '#fff'); toast(`${s.name}: ${s.say}`); } p.sayN0 = s.sayN; if (Math.hypot(s.x - p.x, s.z - p.z) > 12) { p.x = s.x; p.z = s.z; } Object.assign(p, { tx: s.x, tz: s.z, try: s.ry, sp: s.sp, area: s.area, hp: s.hp, lx: s.lx, lz: s.lz, lr: s.lr, uid: s.uid, rc: s.rc, gi: s.gi }); if (s.act !== p.last) { p.last = s.act; if (s.act !== 'hit') play(p.c, s.act); } p.c.guard = s.guard; },
+  peer: s => { { const q = P(s.x, s.z); s.lx = s.x; s.lz = s.z; s.lr = s.ry; s.x = q.x; s.z = q.z; s.ry += q.a; } let p = peers.get(s.id); if (!p || p.name !== s.name || p.lvl !== s.lvl || p.shirt !== s.shirt || p.gaya !== s.gaya || p.w !== s.w || p.geng !== s.geng) { if (p) drop(p); p = person('peer', s.x, s.z, rupa(bacaSandi(s.gaya), s.shirt), { ...s, tx: s.x, tz: s.z, name: `${s.geng ? `[${s.geng}] ` : ''}${s.name} Lv ${s.lvl}`, color: '#8fd8ff' }); Object.assign(p, { name: s.name, max: 1, last: '' }); if (['kunci', 'pentung', 'rantai', 'golok', 'dayung'].includes(s.w)) pegang(p.c, senjataMesh(s.w)); peers.set(s.id, p); } if (s.sayN > (p.sayN0 ?? s.sayN) && s.say) { float(s.x, 2.7, s.z, s.say, '#fff'); toast(`${s.name}: ${s.say}`); } p.sayN0 = s.sayN; if (Math.hypot(s.x - p.x, s.z - p.z) > 12) { p.x = s.x; p.z = s.z; } Object.assign(p, { tx: s.x, tz: s.z, try: s.ry, sp: s.sp, area: s.area, hp: s.hp, lx: s.lx, lz: s.lz, lr: s.lr, uid: s.uid, rc: s.rc, gi: s.gi }); if (s.act !== p.last) { p.last = s.act; if (s.act !== 'hit') play(p.c, s.act); } p.c.guard = s.guard; },
   hit: (s, d) => { const p = peers.get(s.id); if (!p || !started || S.lvl < 2 || safe(me.x, me.z) || s.area !== S.area || Math.hypot(s.x - me.x, s.z - me.z) > 4.5) return; if (!me.fight) { me.fight = p; toast(`${s.name} menyerangmu!`, 'no'); } me.fightT = 8; hitMe(p, d / Math.sqrt(S.stat.kebal / 10), s.name); },
   ko: (s, c) => { sys.ko(s); money(c); xp(35); S.wibawa += 6; me.fight = null; toast(`${s.name} kamu tumbangkan. Dapat ${rp(c)}.`, 'ok'); ev('menang'); }
 }).then(n => { net = n; if (!n) $('on').textContent = 'Main sendiri'; });

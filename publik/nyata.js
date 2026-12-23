@@ -1,10 +1,11 @@
 // Tampilan realistis: bahan bersama (susunan tekstur), aset buatan Blender, langit, dan cahaya. Tampilan ringan tidak memuat berkas ini.
 import * as T from './three.module.min.js';
-const LAP = ['polos', 'tembok', 'semen', 'kayu', 'genteng', 'seng', 'aspal', 'paving', 'tanah', 'rumput', 'kain', 'logam', 'air', 'kaca'];
+import { muatOrang } from './orang.js';
+const LAP = ['polos', 'tembok', 'semen', 'kayu', 'genteng', 'seng', 'aspal', 'paving', 'tanah', 'rumput', 'kain', 'logam', 'air', 'kaca', 'cat', 'krom', 'rambut'];
 const LIN = Uint16Array.from({ length: 256 }, (_, i) => { const v = i / 255; return Math.round((v < .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4) * 65535); });
 const biner = (s, K) => new K(Uint8Array.from(atob(s), c => c.charCodeAt(0)).buffer);
 export async function muatNyata(ren, scene, kecil, lapor = () => { }) {
-  const n = kecil ? 512 : 1024; let sudah = 0; const jumlah = LAP.length * 2 + 1, maju = v => { lapor(++sudah / jumlah); return v; };
+  const n = kecil ? 512 : 1024; let sudah = 0; const jumlah = LAP.length * 2 + 2, maju = v => { lapor(++sudah / jumlah); return v; };
   const susun = async q => {
     const d = new Uint8Array(n * n * 4 * LAP.length);
     await Promise.all(LAP.map(async (l, i) => { const j = await fetch(`./bahan/${l}-${q}.webp`); if (!j.ok) throw j.status; const im = await createImageBitmap(await j.blob(), { colorSpaceConversion: 'none' }); const c = document.createElement('canvas'); c.width = c.height = n; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0, n, n); im.close(); d.set(x.getImageData(0, 0, n, n).data, i * n * n * 4); maju(); }));
@@ -20,7 +21,7 @@ export async function muatNyata(ren, scene, kecil, lapor = () => { }) {
       .replace('#include <map_fragment>', 'float L = floor(vLap + .5); bool rata = vLuv == vec2(0.); vec4 bN = texture(tN, vec3(vLuv, L)); if (!rata) { vec3 bW = texture(tW, vec3(vLuv, L)).rgb; if (L >= 8. && L <= 9. || L == 6. || L == 2.) bW = mix(bW, texture(tW, vec3(mat2(.31, .22, -.22, .31) * vLuv, L)).rgb, .5); diffuseColor.rgb *= bW / .45; float kotor = texture(tW, vec3(vWp.xz * .021 + vWp.y * .013, 2.)).g / .45; diffuseColor.rgb *= mix(1., kotor, L >= 6. && L <= 9. ? .5 : .3); }')
       .replace('#include <color_fragment>', '#include <color_fragment>\nbool kaca = L == 13.; bool nyala = kaca && vColor.r > vColor.b * 1.5; if (kaca) diffuseColor.rgb *= nyala ? .22 : .3;')
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = rata ? .8 : clamp(bN.b, .06, 1.);')
-      .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = L == 11. || L == 5. ? .3 : 0.;')
+      .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = L == 15. ? .85 : L == 11. || L == 5. ? .3 : 0.;')
       .replace('#include <normal_fragment_maps>', `if (!rata) { vec3 p1 = dFdx(-vViewPosition), p2 = dFdy(-vViewPosition); vec2 u1 = dFdx(vLuv), u2 = dFdy(vLuv); vec3 q1 = cross(p2, normal), q0 = cross(normal, p1); vec3 tt = q1 * u1.x + q0 * u2.x, bb = q1 * u1.y + q0 * u2.y; float dd = max(dot(tt, tt), dot(bb, bb)); if (dd > 0.) { dd = faceDirection / sqrt(dd); vec2 nn = bN.xy * 2. - 1.; nn.y = -nn.y; float nz = sqrt(max(.05, 1. - dot(nn, nn))); normal = normalize(tt * dd * nn.x + bb * dd * nn.y + normal * nz); } }`)
       .replace('#include <emissivemap_fragment>', 'if (nyala) totalEmissiveRadiance += vColor.rgb * (.06 + uMalam * 1.1);');
   };
@@ -31,7 +32,24 @@ export async function muatNyata(ren, scene, kecil, lapor = () => { }) {
     const pos = new Float32Array(p.length); for (let i = 0; i < p.length; i++) pos[i] = p[i] / 32767 * a.s; const uv = biner(a.u, Uint16Array), luv = new Float32Array(uv.length); for (let i = 0; i < uv.length; i++) luv[i] = uv[i] / 1024 + .0001;
     g.setAttribute('position', new T.BufferAttribute(pos, 3)); g.setAttribute('normal', new T.BufferAttribute(biner(a.n, Int8Array), 3, true)); g.setAttribute('color', new T.BufferAttribute(w, 3, true)); g.setAttribute('luv', new T.BufferAttribute(luv, 2)); g.setAttribute('lap', new T.BufferAttribute(biner(a.b, Uint8Array), 1)); g.setIndex(new T.BufferAttribute(a.v > 65535 ? biner(a.i, Uint32Array) : biner(a.i, Uint16Array), 1)); delete data[nama]; return jadi[nama] = g;
   };
-  const aset = nama => { const m = new T.Mesh(geo(nama), bahan); m.castShadow = m.receiveShadow = true; return m; };
+  // kendaraan: bahan 'cat' (lapis 14) dibuat putih di Blender lalu diwarnai di sini
+  const cat = {}, tint = new T.Color(), warnai = (nama, warna) => {
+    if (!warna) return geo(nama); const k = nama + warna; if (cat[k]) return cat[k]; const g = geo(nama), h = new T.BufferGeometry(), c = g.attributes.color.array.slice(), b = g.attributes.lap.array; tint.set(warna);
+    for (let i = 0; i < b.length; i++) if (b[i] === 14) { c[i * 3] *= tint.r; c[i * 3 + 1] *= tint.g; c[i * 3 + 2] *= tint.b; } for (const q of ['position', 'normal', 'luv', 'lap']) h.setAttribute(q, g.attributes[q]); h.setAttribute('color', new T.BufferAttribute(c, 3, true)); h.setIndex(g.index); return cat[k] = h;
+  };
+  const satukan = l => { // beberapa bentuk [geometri, x, y, z, skala, balik] jadi satu supaya hemat gambar
+    const nv = l.reduce((a, q) => a + q[0].attributes.position.count, 0), g = new T.BufferGeometry(), P = new Float32Array(nv * 3), N = new Float32Array(nv * 3), C = new Uint16Array(nv * 3), U2 = new Float32Array(nv * 2), B = new Uint8Array(nv), I = []; let o = 0;
+    for (const [q, x, y, z, s, b] of l) { const a = q.attributes, n = a.position.count, f = b ? -1 : 1; for (let i = 0; i < n; i++) { const j = (o + i) * 3; P[j] = a.position.getX(i) * s * f + x; P[j + 1] = a.position.getY(i) * s + y; P[j + 2] = a.position.getZ(i) * s * f + z; N[j] = a.normal.getX(i) * f; N[j + 1] = a.normal.getY(i); N[j + 2] = a.normal.getZ(i) * f; } C.set(a.color.array, o * 3); U2.set(a.luv.array, o * 2); B.set(a.lap.array, o); for (const i of q.index.array) I.push(i + o); o += n; }
+    g.setAttribute('position', new T.BufferAttribute(P, 3)); g.setAttribute('normal', new T.BufferAttribute(N, 3)); g.setAttribute('color', new T.BufferAttribute(C, 3, true)); g.setAttribute('luv', new T.BufferAttribute(U2, 2)); g.setAttribute('lap', new T.BufferAttribute(B, 1)); g.setIndex(I); return g;
+  };
+  const RD = Object.fromEntries(Object.entries(data).filter(([, a]) => a.r || a.m).map(([n, a]) => [n, a.m ? [[0, -.62], [0, .62]] : a.r])), JR = Object.fromEntries(Object.entries(data).map(([n, a]) => [n, a.rr || .303])), utuh = {};
+  const kendaraan = (nama, warna, jalan = false) => { // jalan: roda terpisah supaya bisa berputar
+    const motor = nama === 'bebek' || nama === 'duatak' || nama === 'sport', r = JR[nama], g = warnai(nama, warna), m = new T.Mesh(g, bahan), rg = geo(motor ? 'rodam' : 'roda'), s = motor ? 1 : r / .3; m.castShadow = m.receiveShadow = true;
+    if (jalan) { const roda = RD[nama].map(([x, z]) => { const w = new T.Mesh(rg, bahan); w.position.set(x, r, z); w.scale.setScalar(s); w.rotation.y = x < 0 ? Math.PI : 0; w.castShadow = true; m.add(w); return w; }), dulu = new T.Vector3(NaN), kini = new T.Vector3(), maju = new T.Vector3();
+      m.onBeforeRender = () => { kini.setFromMatrixPosition(m.matrixWorld); maju.setFromMatrixColumn(m.matrixWorld, 2); const l = dulu.sub(kini).negate().dot(maju); dulu.copy(kini); if (Math.abs(l) < 2) for (const w of roda) w.rotation.x += (w.rotation.y ? -l : l) / r; }; } // roda berputar sejauh kendaraan bergerak
+    else m.geometry = utuh[nama + warna] ||= satukan([[g, 0, 0, 0, 1, false], ...RD[nama].map(([x, z]) => [rg, x, r, z, s, x < 0])]); return m;
+  };
+  const aset = (nama, warna) => { if (warna) { const m = new T.Mesh(warnai(nama, warna), bahan); m.castShadow = m.receiveShadow = true; return m; } const m = new T.Mesh(geo(nama), bahan); m.castShadow = m.receiveShadow = true; return m; };
   // langit: gradasi mengikuti jam, awan bergerak, bintang di malam hari
   const uL = { bawah: { value: new T.Color() }, atas: { value: new T.Color() }, awan: { value: new T.Color() }, arah: { value: new T.Vector3(0, 1, 0) }, malam: { value: 0 }, w: { value: 0 } };
   const kubah = new T.Mesh(new T.SphereGeometry(150, 32, 20), new T.ShaderMaterial({ side: T.BackSide, depthWrite: false, fog: false, uniforms: uL, vertexShader: 'varying vec3 a; void main() { a = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: `varying vec3 a; uniform vec3 bawah, atas, awan, arah; uniform float malam, w;
@@ -47,5 +65,6 @@ export async function muatNyata(ren, scene, kecil, lapor = () => { }) {
     uL.bawah.value.copy(scene.background).lerp(putih, .55 * (1 - N)); uL.atas.value.copy(scene.background).lerp(tua, .75).lerp(gelap, N); uL.awan.value.copy(sun.color).lerp(putih, .45); scene.fog.color.copy(uL.bawah.value);
     scene.environmentIntensity = dalam ? .3 : .62 - N * .5; hemi.intensity *= dalam ? .62 : .42; sun.intensity *= dalam ? 1 : 1.55 - N * .5;
   };
-  return { kabut, bahan, aset, langit, LAP };
+  const orang = await muatOrang({ kabut, bahan }); maju();
+  return { kabut, bahan, aset, kendaraan, orang, langit, LAP };
 }
