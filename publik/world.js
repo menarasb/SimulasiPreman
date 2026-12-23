@@ -1,8 +1,8 @@
 // Pasar Modern Rawajaya: bangunan, lapak, jalan, tabrakan, dan ruang dalam (sel, bangsal).
-import * as T from './three.module.min.js?v=ce39dbe354';
-import { Kit as Kit0, box, cyl, ball, solid, glow, NY, papan } from './kit.js?v=ce39dbe354';
-import { RUANG, batasRuang, bangunRuang } from './ruang.js?v=ce39dbe354';
-import { P, T0, jalur, dekat, keS, kurung, diLaut } from './tata.js?v=ce39dbe354';
+import * as T from './three.module.min.js?v=90e5114364';
+import { Kit as Kit0, box, cyl, ball, solid, glow, NY, papan } from './kit.js?v=90e5114364';
+import { RUANG, batasRuang, bangunRuang } from './ruang.js?v=90e5114364';
+import { P, T0, jalur, dekat, keS, kurung, diLaut } from './tata.js?v=90e5114364';
 // Kit yang memasang bentuk lewat tata kota; raw() memakai koordinat dunia apa adanya.
 class Kit extends Kit0 { at(x = 0, z = 0, ry = 0, y = 0) { const p = P(x, z); return super.at(p.x, p.z, ry + p.a, y); } raw() { return super.at(); } model(m, x, z, ry = 0, s = 1, y = 0) { const p = P(x, z); return super.model(m, p.x, p.z, ry + p.a, s, y); } polos(m, x, z, ry, s) { return super.model(m, x, z, ry, s); } }
 export const rects = [], lamps = [], places = [];

@@ -1,5 +1,5 @@
 // Karakter realistis: badan, baju, dan rambut buatan Blender (karakter3d.json) digabung jadi satu kulit bertulang per orang. Nama sendi sama dengan char.js.
-import * as T from './three.module.min.js?v=ce39dbe354';
+import * as T from './three.module.min.js?v=90e5114364';
 const biner = (s, K) => new K(Uint8Array.from(atob(s), c => c.charCodeAt(0)).buffer);
 const LIN = Uint16Array.from({ length: 256 }, (_, i) => { const v = i / 255; return Math.round((v < .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4) * 65535); });
 const TULANG = ['b', 'torso', 'head', 'al', 'fl', 'ar', 'fr', 'll', 'sl', 'lr', 'sr'], MIRING = .06;
@@ -38,7 +38,7 @@ export async function muatOrang(NY) {
   const CERAH = new T.Color('#dfa984'), warna = new T.Color(), kode = o => { let n = 7; for (const c of JSON.stringify(o)) n = (n * 31 + c.charCodeAt(0)) >>> 0; return n; };
   // versi sederhana untuk orang yang jauh: titik yang berdekatan digabung, titik dan warnanya tetap memakai data yang sama
   const ringkas = a => a.lod ||= (() => {
-    const n = a.lap.length, wakil = new Uint16Array(n), sel = new Map(), out = [], S = .034; for (let i = 0; i < n; i++) { const k = Math.round(a.pos[i * 3] / S) + ',' + Math.round(a.pos[i * 3 + 1] / S) + ',' + Math.round(a.pos[i * 3 + 2] / S); if (!sel.has(k)) sel.set(k, i); wakil[i] = sel.get(k); }
+    const n = a.lap.length, wakil = new Uint16Array(n), sel = new Map(), out = [], S = .04; for (let i = 0; i < n; i++) { const k = Math.round(a.pos[i * 3] / S) + ',' + Math.round(a.pos[i * 3 + 1] / S) + ',' + Math.round(a.pos[i * 3 + 2] / S); if (!sel.has(k)) sel.set(k, i); wakil[i] = sel.get(k); }
     for (let i = 0; i < a.idx.length; i += 3) { const x = wakil[a.idx[i]], y = wakil[a.idx[i + 1]], z = wakil[a.idx[i + 2]]; if (x !== y && y !== z && x !== z) out.push(x, y, z); } return Uint16Array.from(out);
   })();
   return function makeOrang(c) {
@@ -65,7 +65,7 @@ export async function muatOrang(NY) {
     L.sort((a, b) => (a[3] ? 1 : 0) - (b[3] ? 1 : 0)); let nv = 0, ni = 0; for (const [a] of L) { nv += a.lap.length; ni += a.idx.length; }
     const G = new T.BufferGeometry(), P = new Float32Array(nv * 3), N = new Int8Array(nv * 3), C = new Uint16Array(nv * 3), U = new Float32Array(nv * 2), B = new Uint8Array(nv), SI = new Uint8Array(nv * 4), SW = new Uint8Array(nv * 4), I = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni), mats = [bahan], G2 = new T.BufferGeometry(), I2 = []; let o = 0, k = 0;
     for (const [a, w, lap, bh] of L) {
-      const n = a.lap.length; P.set(a.pos, o * 3); N.set(a.nor, o * 3); U.set(a.luv, o * 2); B.set(a.lap, o); if (lap >= 0) B.fill(lap, o, o + n); SI.set(a.si, o * 4); SW.set(a.sw, o * 4); warna.set(w); if (w === c.skin) warna.lerp(CERAH, .3); else if (w !== '#ffffff') { const l = warna.r * .3 + warna.g * .59 + warna.b * .11; warna.setRGB(l + (warna.r - l) * .8, l + (warna.g - l) * .8, l + (warna.b - l) * .8).multiplyScalar(.86); } // warna kain dilembutkan, kulit sedikit dicerahkan
+      const n = a.lap.length; P.set(a.pos, o * 3); N.set(a.nor, o * 3); U.set(a.luv, o * 2); B.set(a.lap, o); if (lap >= 0) { B.fill(lap, o, o + n); if (lap === 3) U.fill(0, o * 2, (o + n) * 2); } SI.set(a.si, o * 4); SW.set(a.sw, o * 4); warna.set(w); if (w === c.skin) warna.lerp(CERAH, .3); else if (w !== '#ffffff') { const l = warna.r * .3 + warna.g * .59 + warna.b * .11; warna.setRGB(l + (warna.r - l) * .8, l + (warna.g - l) * .8, l + (warna.b - l) * .8).multiplyScalar(.86); } // warna kain dilembutkan, kulit sedikit dicerahkan
       for (let i = 0; i < n * 3; i += 3) { const j = o * 3 + i; C[j] = a.col[i] * warna.r; C[j + 1] = a.col[i + 1] * warna.g; C[j + 2] = a.col[i + 2] * warna.b; }
       for (let i = 0; i < a.idx.length; i++) I[k + i] = a.idx[i] + o; if (bh && !mats.includes(bh)) mats.push(bh); const g = G.groups.at(-1), m = bh ? mats.indexOf(bh) : 0; if (g?.materialIndex === m) g.count += a.idx.length; else G.addGroup(k, a.idx.length, m); const r = ringkas(a), g2 = G2.groups.at(-1); if (g2?.materialIndex === m) g2.count += r.length; else G2.addGroup(I2.length, r.length, m); for (let i = 0; i < r.length; i++) I2.push(r[i] + o); o += n; k += a.idx.length;
     }

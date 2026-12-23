@@ -1,14 +1,14 @@
-import * as T from './three.module.min.js?v=ce39dbe354';
-import { buildWorld, collide, clear, didalam, rects, lamps, AREA } from './world.js?v=ce39dbe354';
-import { RUANG } from './ruang.js?v=ce39dbe354';
-import { makeChar, animate, goyang, PUKUL, play, setAnim, SKIN, pegang } from './char.js?v=ce39dbe354';
-import * as Peta from './peta.js?v=ce39dbe354';
-import { atur, P, U, T0, BENTUK, dekat, diLaut, jalur as jalurP, keS, keX } from './tata.js?v=ce39dbe354';
-import { pasang, maxMood as mm0, senjataMesh, motorMesh } from './sistem.js?v=ce39dbe354';
-import { connect, openSave } from './net.js?v=ce39dbe354';
-import { pakaiNyata, NY } from './kit.js?v=ce39dbe354';
-import { realistis } from './tampilan.js?v=ce39dbe354';
-import { rupa, sandi, bacaSandi } from './isi.js?v=ce39dbe354';
+import * as T from './three.module.min.js?v=90e5114364';
+import { buildWorld, collide, clear, didalam, rects, lamps, AREA } from './world.js?v=90e5114364';
+import { RUANG } from './ruang.js?v=90e5114364';
+import { makeChar, animate, goyang, PUKUL, play, setAnim, SKIN, pegang } from './char.js?v=90e5114364';
+import * as Peta from './peta.js?v=90e5114364';
+import { atur, P, U, T0, BENTUK, dekat, diLaut, jalur as jalurP, keS, keX } from './tata.js?v=90e5114364';
+import { pasang, maxMood as mm0, senjataMesh, motorMesh } from './sistem.js?v=90e5114364';
+import { connect, openSave } from './net.js?v=90e5114364';
+import { pakaiNyata, NY } from './kit.js?v=90e5114364';
+import { realistis } from './tampilan.js?v=90e5114364';
+import { rupa, sandi, bacaSandi } from './isi.js?v=90e5114364';
 {
 const $ = i => document.getElementById(i), R = Math.random, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), pick = a => a[R() * a.length | 0];
 const rp = n => 'Rp' + Math.round(n).toLocaleString('id-ID');
@@ -29,7 +29,7 @@ ren.shadowMap.enabled = true; ren.shadowMap.type = T.PCFSoftShadowMap; ren.toneM
 const scene = new T.Scene(), cam = new T.PerspectiveCamera(58, 1, .1, 170); scene.fog = new T.Fog('#f4c58d', 45, 135); scene.background = new T.Color();
 const hemi = new T.HemisphereLight('#fff', '#a8794a', 1.4), sun = new T.DirectionalLight('#fff', 2.6); scene.add(hemi, sun, sun.target);
 sun.castShadow = true; sun.shadow.mapSize.set(touch ? 1024 : 2048, touch ? 1024 : 2048); Object.assign(sun.shadow.camera, { left: -26, right: 26, top: 26, bottom: -26, far: 90 }); sun.shadow.bias = -.0006; sun.shadow.normalBias = .04;
-if (realistis()) try { const { muatNyata } = await import('./nyata.js?v=ce39dbe354'); pakaiNyata(await muatNyata(ren, scene, touch, v => { $('load').textContent = `Memuat kota realistis ${Math.round(v * 100)}%`; })); } catch (e) { console.warn('tampilan realistis gagal dimuat, memakai tampilan ringan', e); }
+if (realistis()) try { const { muatNyata } = await import('./nyata.js?v=90e5114364'); pakaiNyata(await muatNyata(ren, scene, touch, v => { $('load').textContent = `Memuat kota realistis ${Math.round(v * 100)}%`; })); } catch (e) { console.warn('tampilan realistis gagal dimuat, memakai tampilan ringan', e); }
 if (NY) { sun.shadow.bias = -.00015; sun.shadow.normalBias = .012; } // bayangan menempel ke roda dan kaki
 atur(S.tata); const world = buildWorld(scene, MODEL, motorMesh), lin = (x, z) => { const p = P(x, z); return [p.x, p.z]; }, pts = [0, 1, 2, 3].map(() => { const l = new T.PointLight('#ffc873', 0, 17, 1.6); scene.add(l); return l; });
 const size = () => { const w = innerWidth, h = innerHeight; ren.setPixelRatio(Math.min(devicePixelRatio, touch ? 1.3 : 1.75)); ren.setSize(w, h, false); cam.aspect = w / h; cam.fov = cam.dasar = w < h ? 72 : 58; cam.updateProjectionMatrix(); }; addEventListener('resize', size); size();
