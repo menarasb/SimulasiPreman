@@ -1,9 +1,9 @@
 // Hubungan antarpemain: jodoh, forum, karyawan, perang wilayah, balapan pemain, dan pilihan bentuk kota.
 // Aturannya sama di semua fitur: tiap pemain hanya menulis dokumennya sendiri, lalu semua orang menghitung hasil dari gabungannya.
-import { P as Pt, T0, BENTUK } from './tata.js';
-import { BENTUKI } from './ikon.js';
-import { NY } from './kit.js';
-import { pilihTampilan } from './tampilan.js';
+import { P as Pt, T0, BENTUK } from './tata.js?v=003aaff7fd';
+import { BENTUKI } from './ikon.js?v=003aaff7fd';
+import { NY } from './kit.js?v=003aaff7fd';
+import { pilihTampilan } from './tampilan.js?v=003aaff7fd';
 export function pasangSosial(K) {
   const { G, I, S, me, peers, el, baris, kata, judul, buka, gambar, tutup, app, bayar, punya, ada, tambah, menit, angka, setoran, W, milik, kuasai, wanted, n2, toast, talk, money, xp, ev, save, sfx, rp, clamp, pick, hold, TALK, float, all } = K, { lin } = G;
   const HARI = 864e5, acak = () => Math.random().toString(36).slice(2, 10), uid = () => K.D.uid, daring = () => K.D.ada && K.D.boleh, lalu = t => { const s = Math.max(0, (Date.now() - t) / 1e3); return s < 60 ? 'baru saja' : s < 3600 ? `${Math.floor(s / 60)} menit lalu` : s < 86400 ? `${Math.floor(s / 3600)} jam lalu` : `${Math.floor(s / 86400)} hari lalu`; };
