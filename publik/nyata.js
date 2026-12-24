@@ -1,16 +1,21 @@
 // Tampilan realistis: bahan bersama (susunan tekstur), aset buatan Blender, langit, dan cahaya. Tampilan ringan tidak memuat berkas ini.
-import * as T from './three.module.min.js?v=fde53c2639';
-import { muatOrang } from './orang.js?v=fde53c2639';
+import * as T from './three.module.min.js?v=51c59c2d67';
+import { muatOrang } from './orang.js?v=51c59c2d67';
 const LAP = ['polos', 'tembok', 'semen', 'kayu', 'genteng', 'seng', 'aspal', 'paving', 'tanah', 'rumput', 'kain', 'logam', 'air', 'kaca', 'cat', 'krom', 'rambut'];
 const LIN = Uint16Array.from({ length: 256 }, (_, i) => { const v = i / 255; return Math.round((v < .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4) * 65535); });
+const VER = new URL(import.meta.url).search; // nomor versi dari rakit.mjs, supaya tekstur lama di simpanan browser tidak terpakai
 const biner = (s, K) => new K(Uint8Array.from(atob(s), c => c.charCodeAt(0)).buffer);
 export async function muatNyata(ren, scene, kecil, lapor = () => { }) {
-  const n = kecil ? 512 : 1024; let sudah = 0; const jumlah = LAP.length * 2 + 2, maju = v => { lapor(++sudah / jumlah); return v; };
+  const n = kecil ? 512 : 1024; let sudah = 0; const jumlah = LAP.length * 2 + 9, maju = v => { lapor(++sudah / jumlah); return v; };
   const susun = async q => {
     const d = new Uint8Array(n * n * 4 * LAP.length);
-    await Promise.all(LAP.map(async (l, i) => { const j = await fetch(`./bahan/${l}-${q}.webp`); if (!j.ok) throw j.status; const im = await createImageBitmap(await j.blob(), { colorSpaceConversion: 'none' }); const c = document.createElement('canvas'); c.width = c.height = n; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0, n, n); im.close(); d.set(x.getImageData(0, 0, n, n).data, i * n * n * 4); maju(); }));
+    await Promise.all(LAP.map(async (l, i) => { const j = await fetch(`./bahan/${l}-${q}.webp${VER}`); if (!j.ok) throw j.status; const im = await createImageBitmap(await j.blob(), { colorSpaceConversion: 'none' }); const c = document.createElement('canvas'); c.width = c.height = n; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0, n, n); im.close(); d.set(x.getImageData(0, 0, n, n).data, i * n * n * 4); maju(); }));
     const t = new T.DataArrayTexture(d, n, n, LAP.length); t.wrapS = t.wrapT = T.RepeatWrapping; t.minFilter = T.LinearMipmapLinearFilter; t.magFilter = T.LinearFilter; t.generateMipmaps = true; t.anisotropy = kecil ? 2 : 8; if (q === 'w') t.colorSpace = T.SRGBColorSpace; t.needsUpdate = true; return t;
   };
+  // langit dan benda jalan dari Poly Haven (CC0)
+  const gambar = async (n, warna, ulang) => { const j = await fetch(`./bahan/${n}.webp${VER}`); if (!j.ok) throw j.status; const t = new T.Texture(await createImageBitmap(await j.blob(), { colorSpaceConversion: 'none', imageOrientation: ulang ? 'flipY' : 'none' })); t.flipY = false; if (warna) t.colorSpace = T.SRGBColorSpace; if (ulang) { t.wrapS = T.RepeatWrapping; t.minFilter = T.LinearFilter; t.generateMipmaps = false; } else t.anisotropy = kecil ? 2 : 8; t.needsUpdate = true; return maju(t); };
+  const berkas = f => fetch(f).then(r => { if (!r.ok) throw r.status; return r.json(); }).then(maju);
+  const tambahan = Promise.all([berkas('./benda3d.json' + VER), gambar('benda-w', true), gambar('benda-n'), ...['pagi', 'siang', 'senja', 'malam'].map(n => gambar('langit-' + n, false, true))]);
   const [tW, tN, data] = await Promise.all([susun('w'), susun('n'), fetch('./kota3d.json').then(r => { if (!r.ok) throw r.status; return r.json(); }).then(maju)]);
   const U = { tW: { value: tW }, tN: { value: tN }, uMalam: { value: 0 } }, bahan = new T.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0 });
   bahan.onBeforeCompile = s => {
@@ -50,21 +55,31 @@ export async function muatNyata(ren, scene, kecil, lapor = () => { }) {
     else m.geometry = utuh[nama + warna] ||= satukan([[g, 0, 0, 0, 1, false], ...RD[nama].map(([x, z]) => [rg, x, r, z, s, x < 0])]); return m;
   };
   const aset = (nama, warna) => { if (warna) { const m = new T.Mesh(warnai(nama, warna), bahan); m.castShadow = m.receiveShadow = true; return m; } const m = new T.Mesh(geo(nama), bahan); m.castShadow = m.receiveShadow = true; return m; };
-  // langit: gradasi mengikuti jam, awan bergerak, bintang di malam hari
-  const uL = { bawah: { value: new T.Color() }, atas: { value: new T.Color() }, awan: { value: new T.Color() }, arah: { value: new T.Vector3(0, 1, 0) }, malam: { value: 0 }, w: { value: 0 } };
-  const kubah = new T.Mesh(new T.SphereGeometry(150, 32, 20), new T.ShaderMaterial({ side: T.BackSide, depthWrite: false, fog: false, uniforms: uL, vertexShader: 'varying vec3 a; void main() { a = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: `varying vec3 a; uniform vec3 bawah, atas, awan, arah; uniform float malam, w;
-    float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); } float n(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + 1.), f.x), f.y); } float b(vec2 p) { float s = 0., k = .5; for (int i = 0; i < 5; i++) { s += n(p) * k; p = p * 2.03 + 7.; k *= .5; } return s; }
-    void main() { vec3 d = normalize(a); float y = max(d.y, 0.); vec3 c = mix(bawah, atas, smoothstep(.03, .75, y)); float m = max(dot(d, normalize(arah)), 0.); c += awan * (pow(m, 900.) * 5. + pow(m, 12.) * .16) * (1. - malam * .85); vec2 q = d.xz / (d.y + .22) * 1.5 + w * .006; float t = smoothstep(.47, .78, b(q)) * smoothstep(.06, .32, d.y); c = mix(c, mix(awan * .72, awan, smoothstep(.4, .75, b(q + .12))) * (1. - malam * .8), t * .8); vec2 g = floor(d.xz / (d.y + .3) * 230.); c += step(.9975, h(g)) * malam * step(.05, d.y) * (1. - t) * .7; gl_FragColor = vec4(c, 1.); \n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n }` }));
+  // benda jalan: satu bahan dan satu lembar tekstur untuk semua. daftar = [nama, x, y, z, putar, skala, rebah]
+  const [bd, bdW, bdN, ...LG] = await tambahan, bahanBenda = new T.MeshStandardMaterial({ map: bdW, normalMap: bdN, roughness: 1, metalness: 0 });
+  bahanBenda.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <roughnessmap_fragment>', 'vec3 bN = texture2D(normalMap, vNormalMapUv).xyz; float roughnessFactor = clamp(bN.b, .12, 1.);').replace('#include <normal_fragment_maps>', T.ShaderChunk.normal_fragment_maps.replace('vec3 mapN = texture2D( normalMap, vNormalMapUv ).xyz * 2.0 - 1.0;', 'vec3 mapN = vec3(bN.x * 2. - 1., 1. - bN.y * 2., 0.); mapN.z = sqrt(max(.05, 1. - dot(mapN.xy, mapN.xy)));')); }; kabut(bahanBenda);
+  for (const n in bd) { const a = bd[n]; bd[n] = { p: biner(a.p, Int16Array), n: biner(a.n, Int8Array), u: biner(a.u, Uint16Array), i: biner(a.i, Uint16Array), s: a.s / 32767 }; }
+  const benda = daftar => {
+    const nv = daftar.reduce((q, l) => q + bd[l[0]].p.length / 3, 0), P = new Float32Array(nv * 3), N = new Float32Array(nv * 3), V = new Uint16Array(nv * 2), I = [], m = new T.Matrix4(), v = new T.Vector3(), e = new T.Euler(); let o = 0;
+    for (const [n, x, y, z, ry = 0, s = 1, rx = 0] of daftar) { const a = bd[n], c = a.p.length / 3; m.makeRotationFromEuler(e.set(rx, ry, 0, 'YXZ')); for (let i = 0; i < c; i++) { v.fromArray(a.p, i * 3).multiplyScalar(a.s * s).applyMatrix4(m); v.x += x; v.y += y; v.z += z; v.toArray(P, (o + i) * 3); v.fromArray(a.n, i * 3).applyMatrix4(m).normalize().toArray(N, (o + i) * 3); } V.set(a.u, o * 2); for (const i of a.i) I.push(i + o); o += c; }
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(P, 3)); g.setAttribute('normal', new T.BufferAttribute(N, 3)); g.setAttribute('uv', new T.BufferAttribute(V, 2, true)); g.setIndex(I); const k = new T.Mesh(g, bahanBenda); k.castShadow = k.receiveShadow = true; return k;
+  };
+  // langit: foto HDRI yang berganti mengikuti jam (warna disimpan sebagai akar(L/4), matahari di tengah gambar dan diputar mengikuti arah cahaya)
+  const uL = { tA: { value: LG[1] }, tB: { value: LG[1] }, campur: { value: 0 }, kuat: { value: new T.Vector2(1, 1) }, kaki: { value: new T.Color() }, putar: { value: 0 }, malam: { value: 0 } };
+  const CAKRA = ['#d9c3ad', '#c3d0de', '#b98f7d', '#1c2436'].map(c => new T.Color(c)), KUAT = [1.15, 1.2, 1.25, .055], JAM = [[0, 0], [.1, 0], [.26, 1], [.5, 1], [.61, 2], [.67, 2], [.75, 3], [.92, 3], [1, 0]];
+  const kubah = new T.Mesh(new T.SphereGeometry(150, 32, 20), new T.ShaderMaterial({ side: T.BackSide, depthWrite: false, fog: false, uniforms: uL, vertexShader: 'varying vec3 a; void main() { a = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: `varying vec3 a; uniform sampler2D tA, tB; uniform vec2 kuat; uniform vec3 kaki; uniform float campur, putar, malam;
+    float h(vec2 p) { vec3 q = fract(p.xyx * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+    void main() { vec3 d = normalize(a); float y = max(d.y, 0.); vec2 u = vec2((atan(d.x, d.z) - putar) / 6.2831853 + .5, asin(y) / 1.5707963); vec3 p = texture2D(tA, u).rgb, q = texture2D(tB, u).rgb, c = mix(p * p * 4. * kuat.x, q * q * 4. * kuat.y, campur); vec2 g = floor(d.xz / (d.y + .3) * 230.); c += step(.9975, h(g)) * malam * step(.05, d.y) * .5; c = mix(c, kaki, smoothstep(.17, .015, d.y)); gl_FragColor = vec4(c, 1.); \n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n }` }));
   kubah.frustumCulled = false; kubah.renderOrder = -1;
   { const s = new T.Scene(), g = new T.Mesh(new T.SphereGeometry(10, 24, 16), new T.ShaderMaterial({ side: T.BackSide, vertexShader: 'varying vec3 a; void main() { a = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: 'varying vec3 a; void main() { float y = normalize(a).y; vec3 c = y > 0. ? mix(vec3(.95, .93, .86), vec3(.34, .52, .82), pow(y, .5)) : mix(vec3(.5, .43, .34), vec3(.2, .16, .12), min(1., -y * 2.)); gl_FragColor = vec4(c, 1.); }' })); s.add(g); const p = new T.PMREMGenerator(ren); scene.environment = p.fromScene(s, .02).texture; p.dispose(); g.geometry.dispose(); g.material.dispose(); }
   ren.toneMapping = T.ACESFilmicToneMapping; ren.toneMappingExposure = 1.12; ren.shadowMap.type = T.PCFSoftShadowMap; scene.add(kubah);
-  const putih = new T.Color('#fff'), tua = new T.Color('#3f7fc4'), gelap = new T.Color('#070c1c');
-  // dipanggil sesudah sky(): N = kadar malam, dalam = pemain di dalam ruangan
-  const langit = (N, dalam, cam, sun, hemi) => {
-    U.uMalam.value = dalam ? .6 : N; kubah.visible = !dalam; kubah.position.copy(cam.position); uL.malam.value = N; uL.w.value = performance.now() / 1000; uL.arah.value.copy(sun.position).sub(sun.target.position);
-    uL.bawah.value.copy(scene.background).lerp(putih, .55 * (1 - N)); uL.atas.value.copy(scene.background).lerp(tua, .75).lerp(gelap, N); uL.awan.value.copy(sun.color).lerp(putih, .45); scene.fog.color.copy(uL.bawah.value);
+  // dipanggil sesudah sky(): N = kadar malam, dalam = pemain di dalam ruangan, h = jam 0..1
+  const langit = (N, dalam, cam, sun, hemi, h) => {
+    U.uMalam.value = dalam ? .6 : N; kubah.visible = !dalam; kubah.position.copy(cam.position); uL.malam.value = N;
+    const i = Math.max(1, JAM.findIndex(q => q[0] >= h)), [t0, a] = JAM[i - 1], [t1, b] = JAM[i], c = (h - t0) / (t1 - t0), x = sun.position.x - sun.target.position.x, z = sun.position.z - sun.target.position.z;
+    uL.tA.value = LG[a]; uL.tB.value = LG[b]; uL.campur.value = c; uL.kuat.value.set(KUAT[a], KUAT[b]); uL.putar.value = Math.atan2(x, z); uL.kaki.value.copy(CAKRA[a]).lerp(CAKRA[b], c); scene.fog.color.copy(uL.kaki.value);
     scene.environmentIntensity = dalam ? .3 : .62 - N * .5; hemi.intensity *= dalam ? .62 : .42; sun.intensity *= dalam ? 1 : 1.55 - N * .5;
   };
   const orang = await muatOrang({ kabut, bahan }); maju();
-  return { kabut, bahan, aset, kendaraan, orang, langit, LAP };
+  return { kabut, bahan, aset, benda, kendaraan, orang, langit, LAP };
 }

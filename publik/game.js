@@ -1,14 +1,14 @@
-import * as T from './three.module.min.js?v=fde53c2639';
-import { buildWorld, collide, clear, didalam, rects, lamps, AREA } from './world.js?v=fde53c2639';
-import { RUANG } from './ruang.js?v=fde53c2639';
-import { makeChar, animate, goyang, PUKUL, play, setAnim, SKIN, pegang } from './char.js?v=fde53c2639';
-import * as Peta from './peta.js?v=fde53c2639';
-import { atur, P, U, T0, BENTUK, dekat, diLaut, jalur as jalurP, keS, keX } from './tata.js?v=fde53c2639';
-import { pasang, maxMood as mm0, senjataMesh, motorMesh } from './sistem.js?v=fde53c2639';
-import { connect, openSave } from './net.js?v=fde53c2639';
-import { pakaiNyata, NY } from './kit.js?v=fde53c2639';
-import { realistis } from './tampilan.js?v=fde53c2639';
-import { rupa, sandi, bacaSandi, SENJATA as DAFTAR, BARANG } from './isi.js?v=fde53c2639';
+import * as T from './three.module.min.js?v=51c59c2d67';
+import { buildWorld, collide, clear, didalam, rects, lamps, AREA } from './world.js?v=51c59c2d67';
+import { RUANG } from './ruang.js?v=51c59c2d67';
+import { makeChar, animate, goyang, PUKUL, play, setAnim, SKIN, pegang } from './char.js?v=51c59c2d67';
+import * as Peta from './peta.js?v=51c59c2d67';
+import { atur, P, U, T0, BENTUK, dekat, diLaut, jalur as jalurP, keS, keX } from './tata.js?v=51c59c2d67';
+import { pasang, maxMood as mm0, senjataMesh, motorMesh } from './sistem.js?v=51c59c2d67';
+import { connect, openSave } from './net.js?v=51c59c2d67';
+import { pakaiNyata, NY } from './kit.js?v=51c59c2d67';
+import { realistis } from './tampilan.js?v=51c59c2d67';
+import { rupa, sandi, bacaSandi, SENJATA as DAFTAR, BARANG } from './isi.js?v=51c59c2d67';
 {
 const $ = i => document.getElementById(i), R = Math.random, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), pick = a => a[R() * a.length | 0];
 const rp = n => 'Rp' + Math.round(n).toLocaleString('id-ID');
@@ -29,7 +29,7 @@ ren.shadowMap.enabled = true; ren.shadowMap.type = T.PCFSoftShadowMap; ren.toneM
 const scene = new T.Scene(), cam = new T.PerspectiveCamera(58, 1, .1, 170); scene.fog = new T.Fog('#f4c58d', 45, 135); scene.background = new T.Color();
 const hemi = new T.HemisphereLight('#fff', '#a8794a', 1.4), sun = new T.DirectionalLight('#fff', 2.6); scene.add(hemi, sun, sun.target);
 sun.castShadow = true; sun.shadow.mapSize.set(touch ? 1024 : 2048, touch ? 1024 : 2048); Object.assign(sun.shadow.camera, { left: -26, right: 26, top: 26, bottom: -26, far: 90 }); sun.shadow.bias = -.0006; sun.shadow.normalBias = .04;
-if (realistis()) try { const { muatNyata } = await import('./nyata.js?v=fde53c2639'); pakaiNyata(await muatNyata(ren, scene, touch, v => { $('load').textContent = `Memuat kota realistis ${Math.round(v * 100)}%`; })); } catch (e) { console.warn('tampilan realistis gagal dimuat, memakai tampilan ringan', e); }
+if (realistis()) try { const { muatNyata } = await import('./nyata.js?v=51c59c2d67'); pakaiNyata(await muatNyata(ren, scene, touch, v => { $('load').textContent = `Memuat kota realistis ${Math.round(v * 100)}%`; })); } catch (e) { console.warn('tampilan realistis gagal dimuat, memakai tampilan ringan', e); }
 if (NY) { sun.shadow.bias = -.00015; sun.shadow.normalBias = .012; } // bayangan menempel ke roda dan kaki
 atur(S.tata); const world = buildWorld(scene, MODEL, motorMesh), lin = (x, z) => { const p = P(x, z); return [p.x, p.z]; }, pts = [0, 1, 2, 3].map(() => { const l = new T.PointLight('#ffc873', 0, 17, 1.6); scene.add(l); return l; });
 const size = () => { const w = innerWidth, h = innerHeight; ren.setPixelRatio(Math.min(devicePixelRatio, touch ? 1.3 : 1.75)); ren.setSize(w, h, false); cam.aspect = w / h; cam.fov = cam.dasar = w < h ? 72 : 58; cam.updateProjectionMatrix(); }; addEventListener('resize', size); size();
@@ -353,7 +353,7 @@ function petaOpen(v) { if (v && (!started || dlg || mini)) return; if (v) sys.tu
 $('map').onclick = () => petaOpen(true); $('px').onclick = () => petaOpen(false); $('pp').onclick = () => pv.zoom(1.4); $('pn').onclick = () => pv.zoom(1 / 1.4); $('pk').onclick = () => { const s = petaState(null); pv.focus(s.x, s.z, 3); }; $('pq').onclick = () => { const g = goalNow(); if (g) pv.focus(g[0], g[1], 3); }; $('pm').onclick = () => setMark(null); addEventListener('resize', () => pv.cl());
 const cs = { d: [new T.Color('#8ecbe8'), new T.Color('#fff4dc'), new T.Color('#c9b48a')], s: [new T.Color('#f2a25c'), new T.Color('#ffb066'), new T.Color('#a8745a')], n: [new T.Color('#1b2a4a'), new T.Color('#7f9be0'), new T.Color('#3c3a55')] }, tmp = new T.Color();
 let clock = 150, hudT = 0, prev = 0, frames = 0;
-function sky(dt) { clock += dt; const h = clock % 600 / 600, seg = h < .3 ? ['s', 'd', h / .3] : h < .5 ? ['d', 'd', 0] : h < .65 ? ['d', 's', (h - .5) / .15] : h < .75 ? ['s', 'n', (h - .65) / .1] : h < .92 ? ['n', 'n', 0] : ['n', 's', (h - .92) / .08], [a, b, t] = seg, L = i => tmp.copy(cs[a][i]).lerp(cs[b][i], t), night = (a === 'n' ? 1 - t : 0) + (b === 'n' ? t : 0) + (a === 'n' && b === 'n' ? 0 : 0); const N = clamp(a === 'n' && b === 'n' ? 1 : night, 0, 1); scene.background.copy(L(0)); scene.fog.color.copy(scene.background); sun.color.copy(L(1)); hemi.color.copy(L(0)).lerp(tmp.set('#fff'), .55); hemi.groundColor.copy(L(2)); hemi.intensity = 1.5 - N * .55; sun.intensity = 2.7 - N * 1.9; const an = .5 + h * 2.2; sun.position.set(me.x + Math.cos(an) * 26, 30, me.z - 16); sun.target.position.set(me.x, 0, me.z); if (RUANG[S.area]) { scene.background.set('#17130f'); scene.fog.color.copy(scene.background); hemi.intensity = 2.1; hemi.color.set('#fff3e0'); hemi.groundColor.set('#8a6a50'); sun.color.set('#fff0d8'); sun.intensity = 1.5; sun.position.set(me.x + 7, 30, me.z + 9); } lamps.map(l => [l, Math.hypot(l[0] - me.x, l[2] - me.z)]).sort((p, q) => p[1] - q[1]).slice(0, 4).forEach(([l], i) => { pts[i].position.set(...l); pts[i].intensity = (RUANG[S.area] ? 9 : N * 38); }); NY?.langit(N, !!RUANG[S.area], cam, sun, hemi); }
+function sky(dt) { clock += dt; const h = clock % 600 / 600, seg = h < .3 ? ['s', 'd', h / .3] : h < .5 ? ['d', 'd', 0] : h < .65 ? ['d', 's', (h - .5) / .15] : h < .75 ? ['s', 'n', (h - .65) / .1] : h < .92 ? ['n', 'n', 0] : ['n', 's', (h - .92) / .08], [a, b, t] = seg, L = i => tmp.copy(cs[a][i]).lerp(cs[b][i], t), night = (a === 'n' ? 1 - t : 0) + (b === 'n' ? t : 0) + (a === 'n' && b === 'n' ? 0 : 0); const N = clamp(a === 'n' && b === 'n' ? 1 : night, 0, 1); scene.background.copy(L(0)); scene.fog.color.copy(scene.background); sun.color.copy(L(1)); hemi.color.copy(L(0)).lerp(tmp.set('#fff'), .55); hemi.groundColor.copy(L(2)); hemi.intensity = 1.5 - N * .55; sun.intensity = 2.7 - N * 1.9; const an = .5 + h * 2.2; sun.position.set(me.x + Math.cos(an) * 26, 30, me.z - 16); sun.target.position.set(me.x, 0, me.z); if (RUANG[S.area]) { scene.background.set('#17130f'); scene.fog.color.copy(scene.background); hemi.intensity = 2.1; hemi.color.set('#fff3e0'); hemi.groundColor.set('#8a6a50'); sun.color.set('#fff0d8'); sun.intensity = 1.5; sun.position.set(me.x + 7, 30, me.z + 9); } lamps.map(l => [l, Math.hypot(l[0] - me.x, l[2] - me.z)]).sort((p, q) => p[1] - q[1]).slice(0, 4).forEach(([l], i) => { pts[i].position.set(...l); pts[i].intensity = (RUANG[S.area] ? 9 : N * 38); }); NY?.langit(N, !!RUANG[S.area], cam, sun, hemi, h); }
 const ray = new T.Vector3();
 // kamera mengikuti dengan lembut: sendiri berputar ke belakang pemain saat jalan, dan ke belakang punggung saat tarung. Kalau pemain baru saja memutarnya sendiri, dibiarkan
 function kamera(dt) {
