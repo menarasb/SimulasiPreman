@@ -34,6 +34,8 @@ Password baru muncul di layar dan semua sesi lamanya ditutup.
 - Chatroom menyimpan 500 pesan terakhir per ruang. Pesan pribadi hanya terkirim antar teman, tetapi admin server bisa membacanya di database.
 - Uang, level, dan hasil tarung masih dihitung di browser pemain, jadi pemain yang paham teknis masih bisa curang.
 - Jalankan satu container saja, jangan digandakan.
+- Sepuluh bot bermain 24 jam lewat `bot.js`. Matikan dengan variabel lingkungan `BOT=0`. `/sehat` menulis jumlah pemain dan jumlah bot terpisah.
+- `jalan.json` adalah peta jalan kaki untuk bot. Buat ulang bila tata kota berubah.
 
 ## Memperbarui game
 `node rakit.mjs folder-game` menyalin versi baru ke `publik/`, lalu deploy ulang.

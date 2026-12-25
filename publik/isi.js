@@ -152,6 +152,8 @@ export const KOLEKSI = { flora: ['Taman Tujuh Pulau', ['kenanga', 'anggrek', 'ed
 export const TUGAS = [['mulung', 'Pulung sampah', 8, 1], ['copet', 'Copet warga', 5, 1], ['menang', 'Menangkan tarung', 4, 1], ['latih', 'Latihan di sasana', 5, 1], ['parkir', 'Tarik jatah parkir', 5, 1], ['shift', 'Selesaikan shift kerja', 3, 2], ['temu', 'Temukan barang jatuh', 3, 1], ['coret', 'Coret tembok', 4, 3], ['ngutil', 'Ngutil di pasar', 5, 3], ['tipu', 'Berhasil menelepon tipu', 3, 3], ['antar', 'Antar paket tepat waktu', 2, 4], ['palak', 'Minta uang keamanan', 4, 4], ['retas', 'Retas satu sistem', 2, 6], ['film', 'Jual film bajakan', 3, 5], ['bobol', 'Bobol tempat', 2, 5], ['atm', 'Panen alat salin kartu', 2, 7], ['buron', 'Tangkap buronan', 1, 4], ['balap', 'Juara balapan', 1, 6], ['oleh', 'Jual oleh-oleh', 2, 8]];
 // ditukar dengan Cap dari tugas harian: [barang, jumlah, cap]
 export const TOKOCAP = [['karungm', 1, 2], ['gajah', 2, 3], ['b_curi', 1, 5], ['b_otot', 1, 5], ['b_jual', 1, 4], ['b_xp', 1, 6], ['petip', 1, 7], ['akikb', 1, 8], ['k_otot', 1, 24], ['k_kebal', 1, 24], ['k_gesit', 1, 24], ['k_licin', 1, 24]];
+// tas: [nama, harga, jumlah slot, level minimal]. Satu slot memuat TUMPUK buah barang yang sama
+export const TUMPUK = 25, TAS = [['Kantong celana', 0, 15, 1], ['Tas selempang', 15e4, 20, 1], ['Ransel sekolah', 1e6, 30, 4], ['Ransel gunung', 75e5, 45, 8], ['Koper besi', 45e6, 65, 15], ['Kontainer mini', 4e8, 100, 25]];
 export const DEPOSITO = [[1, .02], [3, .075], [7, .2]]; // [hari, bunga]
 export const ATM = [['ATM Bank Saudagar', 21, 7.4], ['ATM Terminal', 35.2, -10.2], ['ATM Bursa', 118.4, -7.8], ['ATM Loket Kapal', 118.2, 7.6]];
 // titik barang jatuh, tiap pemain dapat delapan titik acak per hari
@@ -172,3 +174,5 @@ export const MOBIL = {
 // kelas balapan mobil: [nama, pendaftaran, laju lawan, hadiah]
 export const KELAS_MOBIL = [['Kelas jalanan', 3e5, 11.6, 9e5], ['Kelas kota', 1e6, 13.8, 3e6], ['Kelas saudagar', 2e6, 15.6, 58e5], ['Kelas raja jalanan', 35e5, 17.6, 1e7]];
 PRESTASI.push(['mobil', 1, 'Roda Empat Pertama'], ['mobil', 6, 'Garasi Penuh'], ['balapm', 5, 'Kuda Besi'], ['balapm', 40, 'Raja Sirkuit Kota']);
+// harga saham tiap saat, dihitung dari jam supaya semua pemain (dan bot di server) melihat angka yang sama
+export const HARGA = (i, t = Date.now()) => { const m = t / 6e4, h = n => { const v = Math.sin(n * 127.1 + i * 311.7) * 43758.5453; return v - Math.floor(v); }, ns = (x, k) => { const a = Math.floor(x), f = x - a, u = f * f * (3 - 2 * f); return (h(a + k) * (1 - u) + h(a + 1 + k) * u - .5) * 2; }, v = SAHAM[i][3]; return Math.max(1, Math.round(SAHAM[i][2] * Math.exp(v * (.5 * ns(m / 1440, 0) + .28 * ns(m / 170, 5e3) + .07 * ns(m / 8, 9e3))))); };

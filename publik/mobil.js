@@ -1,6 +1,6 @@
 // Mobil: model, garasi, dan jual beli di Showroom Roda Emas. Balapannya memakai sistem balapan di sistem.js.
-import { Kit, box, cyl, NY } from './kit.js?v=7107ca429f';
-import * as I from './isi.js?v=7107ca429f';
+import { Kit, box, cyl, NY } from './kit.js?v=324fe04cc1';
+import * as I from './isi.js?v=324fe04cc1';
 let MODEL = null; export const modelMobil = m => { MODEL = m; };
 // tampilan ringan: warna cat bawaan model (rona yang paling banyak) diganti warna pilihan
 const dasar = {}; function cari(n) {

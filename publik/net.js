@@ -18,7 +18,7 @@ export async function connect(on) {
       if (d.ko && d.ko.to === mine && num(d.ko.n, 0, 1e9) > old.ko) on.ko(s, num(d.ko.c, 0, 50000));
       old.hit = Math.max(old.hit, num(d.hit?.n, 0, 1e9)); old.ko = Math.max(old.ko, num(d.ko?.n, 0, 1e9)); seen.set(p.peer, old);
     }
-    on.count(ch.peers.filter(p => p.kind === 'viewer' && (p.sameTab || p.presence?.on)).length);
+    { const a = ch.peers.filter(p => p.kind === 'viewer' && (p.sameTab || p.presence?.on)), bot = a.filter(p => p.presence?.bt).length; on.count(a.length - bot, bot); }
   }, () => on.count(0));
   return { get id() { return mine; }, send(o, force) { const t = performance.now(); if (!force && t - last < 90) return; last = t; room.presence(o).catch(() => { }); } };
 }

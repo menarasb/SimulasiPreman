@@ -3,7 +3,7 @@ WORKDIR /app
 ENV NODE_ENV=production PORT=3000 DATA_DIR=/data
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev && mkdir /data && chown node:node /data
-COPY server.js ./
+COPY server.js bot.js jalan.json ./
 COPY publik ./publik
 USER node
 VOLUME /data

@@ -1,7 +1,7 @@
 // Isi toko tampilan realistis: benda hasil pindaian dan cahaya ruangan yang sudah dihitung di Blender. Tampilan ringan tidak memuat berkas ini.
-import * as T from './three.module.min.js?v=7107ca429f';
+import * as T from './three.module.min.js?v=324fe04cc1';
 const VER = new URL(import.meta.url).search, biner = (s, K) => new K(Uint8Array.from(atob(s), c => c.charCodeAt(0)).buffer);
-const ADA = ['sarti', 'warsi', 'kos', 'jago', 'bank', 'rongso', 'karao', 'lusi', 'rimba', 'karta', 'skin', 'motor', 'mobil', 'warnet', 'museum', 'bursa', 'kerja', 'kursus', 'mul', 'barnas', 'rs', 'sel'], KILAP = { lantai: .45, keramik: .55, taplak: .8, marmer: .35, tegel: .5, kunci: .5, parket: .6, karpet: 1.3, papan: .85 };
+const ADA = ['sarti', 'warsi', 'kos', 'jago', 'bank', 'rongso', 'karao', 'lusi', 'rimba', 'karta', 'skin', 'motor', 'mobil', 'warnet', 'museum', 'bursa', 'kerja', 'kursus', 'mul', 'barnas', 'rs', 'sel', 'kamar', 'rumah', 'gedong'], KILAP = { lantai: .45, keramik: .55, taplak: .8, marmer: .35, tegel: .5, kunci: .5, parket: .6, karpet: 1.3, papan: .85 };
 export function buatDalam(scene, kecil) {
   const U = { luar: { value: 1 }, lampu: { value: 1 }, wLuar: { value: new T.Color(1, 1, 1) }, terang: { value: new T.Vector3() } }, jadi = {}, gagal = {}; let dasar = null;
   const ambil = async (n, warna, opsi = {}) => { const j = await fetch(`./bahan/${n}.webp${VER}`); if (!j.ok) throw j.status; const t = new T.Texture(await createImageBitmap(await j.blob(), { colorSpaceConversion: 'none', ...opsi })); t.flipY = false; if (warna) t.colorSpace = T.SRGBColorSpace; t.anisotropy = kecil ? 2 : 8; t.needsUpdate = true; return t; };
@@ -53,7 +53,7 @@ export function buatDalam(scene, kecil) {
   // dipanggil tiap bingkai: memuat isi toko yang didekati, dan menyetel cahaya menurut jam
   return { punya: id => ADA.includes(id) && !gagal[id], awas(R, grup, area, x, z, N, h, cam) {
     const s = h < .12 ? 1 - h / .12 : h > .5 && h < .75 ? (h - .5) / .15 : 0; U.wLuar.value.copy(putih).lerp(jingga, Math.min(1, s) * .8); U.luar.value = 2 * (1 - N) * (1 - Math.min(1, s) * .35); U.lampu.value = 1.2 + .5 * N;
-    for (const id of ADA) { const G = grup[id], j = jadi[id]; if (!G || G.userData.isi || area !== id && Math.hypot(R[id].x - x, R[id].z - z) > 20) continue;
+    for (const id of ADA) { const G = grup[id], j = jadi[id]; if (!G || G.userData.isi || area !== id && (R[id].pribadi && !R[id].milik || Math.hypot(R[id].x - x, R[id].z - z) > 20)) continue;
       if (j?.w) { for (const c of G.children) if (!c.userData.tetap) c.visible = false; { const r = R[id]; j.w.position.set(r.X ?? r.pusat[0], 0, r.pusat?.[1] || 0); } G.add(j.w); G.userData.isi = 1; } // kota bisa dibangun ulang, isi yang sudah dimuat dipakai lagi
       else if (!j) { const q = jadi[id] = {}; muat(id).then(w => { q.w = w; delete gagal[id]; }).catch(e => { console.warn('isi toko gagal dimuat', id, e); gagal[id] = 1; setTimeout(() => { delete jadi[id]; }, 2e4); }); } }
     if (grup[area]?.userData.isi && lalu[0] !== area) { lalu = [area, ...lalu.filter(k => k !== area)]; while (lalu.length > 3) lepas(lalu.pop()); }

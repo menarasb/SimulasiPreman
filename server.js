@@ -1,7 +1,7 @@
 // Server Simulator Preman: halaman game, akun (nama + sandi), simpanan, data bersama, dan pemain yang sedang online.
 // Jalankan: npm install && npm start. Ganti sandi pemain yang lupa: npm run sandi NamaPemain
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import zlib from 'node:zlib'; import { promisify } from 'node:util'; import { randomBytes, scrypt, timingSafeEqual, createHash } from 'node:crypto';
-import { DatabaseSync } from 'node:sqlite'; import { WebSocketServer } from 'ws';
+import { DatabaseSync } from 'node:sqlite'; import { WebSocketServer } from 'ws'; import { pasangBot, TANDA } from './bot.js';
 const DIR = import.meta.dirname, PORT = +process.env.PORT || 3000, DATA = process.env.DATA_DIR || path.join(DIR, 'data'), MAKS = +process.env.MAKS_PEMAIN || 100, PROXY = process.env.DI_BELAKANG_PROXY !== '0', HARI = 864e5;
 fs.mkdirSync(DATA, { recursive: true });
 const db = new DatabaseSync(path.join(DATA, 'preman.db')); db.exec(`PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL; PRAGMA busy_timeout=4000;
@@ -45,6 +45,7 @@ const API = {
     const { nama, sandi } = await badan(r, 4096), ip = ipDari(r);
     if (typeof nama !== 'string' || !/^[A-Za-z0-9_]{3,16}$/.test(nama)) return jawab(w, 400, { salah: 'Username 3 sampai 16 karakter: huruf, angka, atau garis bawah.' });
     if (typeof sandi !== 'string' || sandi.length < 8 || sandi.length > 128) return jawab(w, 400, { salah: 'Password minimal 8 karakter.' }); if (sandi.toLowerCase() === nama.toLowerCase()) return jawab(w, 400, { salah: 'Password jangan sama dengan username.' });
+    if (TANDA && nama.toLowerCase().endsWith(TANDA.toLowerCase())) return jawab(w, 400, { salah: `Akhiran ${TANDA} khusus untuk bot.` });
     if (q('SELECT 1 FROM akun WHERE kunci=?').get(nama.toLowerCase())) return jawab(w, 409, { salah: 'Username itu sudah dipakai. Coba yang lain.' });
     if (!batas('d' + ip, 10, 36e5)) return jawab(w, 429, { salah: 'Terlalu banyak akun baru dari jaringan ini. Coba lagi satu jam lagi.' });
     const h = await buatSandi(sandi); let id; try { id = Number(q('INSERT INTO akun(nama,kunci,sandi,dibuat) VALUES(?,?,?,?)').run(nama, nama.toLowerCase(), h, Date.now()).lastInsertRowid); } catch { return jawab(w, 409, { salah: 'Username itu sudah dipakai. Coba yang lain.' }); }
@@ -64,7 +65,7 @@ const server = http.createServer(async (r, w) => {
   w.setHeader('Content-Security-Policy', "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' ws: wss:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
   try {
     const u = r.url.split('?')[0];
-    if (u === '/sehat') return jawab(w, 200, { ok: true, online: kawan.size });
+    if (u === '/sehat') return jawab(w, 200, { ok: true, online: orangAsli(), bot: kawan.size - orangAsli() });
     if (u === '/api/saya' && r.method === 'GET') { const a = siapa(r); return a ? jawab(w, 200, { id: a.uid, nama: a.nama }) : jawab(w, 200, {}); }
     if (u === '/api/simpan' && r.method === 'GET') { const a = siapa(r); if (!a) return jawab(w, 401, {}); const s = q('SELECT isi FROM simpanan WHERE akun=?').get(a.id); return jawab(w, 200, { isi: s ? JSON.parse(s.isi) : null }); }
     const f = Object.hasOwn(API, u.slice(5)) && u.startsWith('/api/') && API[u.slice(5)]; if (f) { if (r.method !== 'POST') return jawab(w, 405, {}); if (!asal(r) || !/^application\/json/.test(r.headers['content-type'] || '')) return jawab(w, 403, { salah: 'Permintaan ditolak.' }); return await f(r, w); }
@@ -131,28 +132,33 @@ function obrol(a, m) {
 
 // ---------- pemain online ----------
 const kawan = new Map(), wss = new WebSocketServer({ noServer: true, maxPayload: 131072, perMessageDeflate: false }); let nomor = 0;
+const orangAsli = () => { let n = 0; for (const c of kawan.values()) if (!c.bot) n++; return n; };
 server.on('upgrade', (r, s, h) => { const tolak = k => { s.write(`HTTP/1.1 ${k} Ditolak\r\nConnection: close\r\n\r\n`); s.destroy(); }; if (r.url.split('?')[0] !== '/langsung') return tolak(404); const a = siapa(r); if (!a) return tolak(401); if (!asal(r)) return tolak(403); wss.handleUpgrade(r, s, h, ws => sambut(ws, a)); });
+const gerak = (c, o) => { for (const k of Object.keys(o).slice(0, 40)) { if (k.length > 6 || k === '__proto__') continue; const v = k === 'u' ? c.a.uid : k === 'n' ? c.a.nama : o[k]; if (JSON.stringify(v) === JSON.stringify(c.kini[k])) continue; if (k === 'ko') c.koT = Date.now(); c.kini[k] = v; (c.ubah ||= {})[k] = v; } };
+const kunciLapak = (a, i) => { const k = kunciDok.get(i), w = Date.now(); if (k && k.u !== a.uid && k.h > w || typeof i !== 'string' || !ambil('lapak', i)) return false; kunciDok.set(i, { u: a.uid, h: w + 5000 }); return true; };
 function sambut(ws, a) {
-  for (const c of kawan.values()) if (c.a.id === a.id) { kawan.delete(c.id); siarkan({ t: 'pergi', id: c.id }); c.ws.close(4001); } if (kawan.size >= MAKS) return ws.close(4002);
+  for (const c of kawan.values()) if (c.a.id === a.id) { kawan.delete(c.id); siarkan({ t: 'pergi', id: c.id }); c.ws.close(4001); } if (orangAsli() >= MAKS) return ws.close(4002);
   const c = { ws, a, token: a.token, id: 'p' + (++nomor).toString(36), kini: {}, ubah: null, ikut: new Set(), hidup: true, jatah: 80, t: Date.now() }; kawan.set(c.id, c);
   ws.send(JSON.stringify({ t: 'halo', id: c.id, p: [...kawan.values()].filter(o => o !== c && o.kini.on).map(o => [o.id, o.kini]) }));
   segarkan(a.id, true); kabariTeman(a.id);
   ws.on('pong', () => { c.hidup = true; }); ws.on('error', () => { }); ws.on('close', () => { if (kawan.delete(c.id)) { siarkan({ t: 'pergi', id: c.id }); if (!sambungan(a.id)) kabariTeman(a.id); } });
   ws.on('message', b => {
     const w = Date.now(); c.jatah = Math.min(80, c.jatah + (w - c.t) * .04); c.t = w; if (--c.jatah < 0) return; let m; try { m = JSON.parse(b); } catch { return; } if (!m || typeof m !== 'object') return;
-    if (m.t === 'gerak') { if (!m.o || typeof m.o !== 'object' || b.length > 4096) return; for (const k of Object.keys(m.o).slice(0, 40)) { if (k.length > 6 || k === '__proto__') continue; const v = k === 'u' ? a.uid : k === 'n' ? a.nama : m.o[k]; if (JSON.stringify(v) === JSON.stringify(c.kini[k])) continue; if (k === 'ko') c.koT = w; c.kini[k] = v; (c.ubah ||= {})[k] = v; } return; }
+    if (m.t === 'gerak') { if (!m.o || typeof m.o !== 'object' || b.length > 4096) return; delete m.o.bt; return gerak(c, m.o); }
     const balas = o => ws.send(JSON.stringify({ t: 'balas', n: m.n, ...o }));
     if (m.t === 'ikut') { if (!SENDIRI.has(m.k) && !BERSAMA.has(m.k)) return; c.ikut.add(m.k); return ws.send(JSON.stringify({ t: 'semua', k: m.k, d: q('SELECT id,isi FROM dok WHERE kol=? ORDER BY waktu DESC LIMIT 1000').all(m.k).map(d => [d.id, JSON.parse(d.isi)]) })); }
     try {
       if (m.t === 'teman') return balas(urusTeman(a, m)); if (m.t === 'obrol') return balas(obrol(a, m));
       if (m.t === 'baca') { const d = SENDIRI.has(m.k) || BERSAMA.has(m.k) ? ambil(m.k, String(m.i)) : null; return balas({ d: d?.isi ?? null }); }
-      if (m.t === 'kunci') { const k = kunciDok.get(m.i); if (k && k.u !== a.uid && k.h > w) return balas({ ya: false }); if (typeof m.i !== 'string' || !ambil('lapak', m.i)) return balas({ ya: false }); kunciDok.set(m.i, { u: a.uid, h: w + 5000 }); return balas({ ya: true }); }
+      if (m.t === 'kunci') return balas({ ya: kunciLapak(a, m.i) });
       if (m.t === 'tulis') { const id = m.op === 'baru' ? randomBytes(9).toString('base64url') : m.i; tulis(a, m.op, m.k, id, m.d); return balas({ i: id }); }
     } catch (e) { balas({ salah: e.message }); }
   });
 }
 const siarkan = o => { const s = JSON.stringify(o); for (const c of kawan.values()) c.ws.send(s); };
-setInterval(() => { const u = [...kawan.values()].filter(c => c.ubah && c.kini.on); if (!u.length) return; const isi = u.map(c => { const s = JSON.stringify([c.id, c.ubah]); c.ubah = null; return [c, s]; }); for (const c of kawan.values()) { const s = isi.filter(([o]) => o !== c).map(x => x[1]); if (s.length && c.ws.bufferedAmount < 262144) c.ws.send(`{"t":"gerak","p":[${s.join(',')}]}`); } }, 100);
-setInterval(() => { for (const c of kawan.values()) { if (!c.hidup) { c.ws.terminate(); continue; } c.hidup = false; c.ws.ping(); } }, 25000);
+setInterval(() => { const u = [...kawan.values()].filter(c => c.ubah && c.kini.on); if (!u.length) return; const isi = u.map(c => { const s = JSON.stringify([c.id, c.ubah]); c.ubah = null; return [c, s]; }); for (const c of kawan.values()) { if (c.bot) continue; const s = isi.filter(([o]) => o !== c).map(x => x[1]); if (s.length && c.ws.bufferedAmount < 262144) c.ws.send(`{"t":"gerak","p":[${s.join(',')}]}`); } }, 100);
+setInterval(() => { for (const c of kawan.values()) { if (c.bot) continue; if (!c.hidup) { c.ws.terminate(); continue; } c.hidup = false; c.ws.ping(); } }, 25000);
+const bot = process.env.BOT === '0' ? null : pasangBot({ q, kawan, buatSandi, tulis, ambil, urusTeman, obrol, kirimGerak: Object.assign(gerak, { kunci: kunciLapak }) }); // BOT=0 mematikan semua bot
+if (process.env.BOT_CATAT) setInterval(() => fs.writeFileSync(process.env.BOT_CATAT, JSON.stringify(bot?.catat)), 2000).unref(); // untuk uji
 server.listen(PORT, () => console.log(`Simulator Preman jalan di port ${PORT}, data di ${DATA}`));
-for (const s of ['SIGTERM', 'SIGINT']) process.on(s, () => { for (const c of kawan.values()) c.ws.close(1012); server.close(); setTimeout(() => { db.close(); process.exit(0); }, 400); });
+for (const s of ['SIGTERM', 'SIGINT']) process.on(s, () => { for (const c of kawan.values()) c.ws.close(1012); server.close(); setTimeout(() => { bot?.simpanSemua(); db.close(); process.exit(0); }, 400); });
