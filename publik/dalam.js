@@ -1,5 +1,5 @@
 // Isi toko tampilan realistis: benda hasil pindaian dan cahaya ruangan yang sudah dihitung di Blender. Tampilan ringan tidak memuat berkas ini.
-import * as T from './three.module.min.js?v=a2b1c67391';
+import * as T from './three.module.min.js?v=7107ca429f';
 const VER = new URL(import.meta.url).search, biner = (s, K) => new K(Uint8Array.from(atob(s), c => c.charCodeAt(0)).buffer);
 const ADA = ['sarti', 'warsi', 'kos', 'jago', 'bank', 'rongso', 'karao', 'lusi', 'rimba', 'karta', 'skin', 'motor', 'mobil', 'warnet', 'museum', 'bursa', 'kerja', 'kursus', 'mul', 'barnas', 'rs', 'sel'], KILAP = { lantai: .45, keramik: .55, taplak: .8, marmer: .35, tegel: .5, kunci: .5, parket: .6, karpet: 1.3, papan: .85 };
 export function buatDalam(scene, kecil) {

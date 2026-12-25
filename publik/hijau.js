@@ -1,5 +1,5 @@
 // Tanaman pindaian (Poly Haven, CC0): rumput, semak, pohon, dan daun gugur sebagai kartu bertekstur tembus. Hanya tampilan realistis.
-import * as T from './three.module.min.js?v=a2b1c67391';
+import * as T from './three.module.min.js?v=7107ca429f';
 const VER = new URL(import.meta.url).search, SEL = 4, BAR = 5, IDX = Object.fromEntries('rumput0 rumput1 pakis jombang liar semakA semakB semakC daun0 daun1 daun2 daun3 serasah bungaB lubang kulit pisang kelapa retak noda'.split(' ').map((n, i) => [n, i]));
 // acak tetap, supaya tiap pemain melihat pohon di tempat yang sama
 const acak = s => () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };

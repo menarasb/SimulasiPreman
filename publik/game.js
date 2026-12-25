@@ -1,15 +1,15 @@
-import * as T from './three.module.min.js?v=a2b1c67391';
-import { buildWorld, collide, clear, didalam, rects, lamps, AREA } from './world.js?v=a2b1c67391';
-import { RUANG } from './ruang.js?v=a2b1c67391';
-import { makeChar, animate, goyang, PUKUL, play, setAnim, SKIN, pegang } from './char.js?v=a2b1c67391';
-import * as Peta from './peta.js?v=a2b1c67391';
-import { atur, P, U, T0, BENTUK, dekat, diLaut, jalur as jalurP, keS, keX } from './tata.js?v=a2b1c67391';
-import { pasang, maxMood as mm0, senjataMesh, motorMesh } from './sistem.js?v=a2b1c67391';
-import { mobilMesh, modelMobil } from './mobil.js?v=a2b1c67391';
-import { connect, openSave } from './net.js?v=a2b1c67391';
-import { pakaiNyata, NY } from './kit.js?v=a2b1c67391';
-import { realistis } from './tampilan.js?v=a2b1c67391';
-import { rupa, sandi, bacaSandi, SENJATA as DAFTAR, BARANG } from './isi.js?v=a2b1c67391';
+import * as T from './three.module.min.js?v=7107ca429f';
+import { buildWorld, collide, clear, didalam, rects, lamps, AREA } from './world.js?v=7107ca429f';
+import { RUANG } from './ruang.js?v=7107ca429f';
+import { makeChar, animate, goyang, PUKUL, play, setAnim, SKIN, pegang } from './char.js?v=7107ca429f';
+import * as Peta from './peta.js?v=7107ca429f';
+import { atur, P, U, T0, BENTUK, dekat, diLaut, jalur as jalurP, keS, keX } from './tata.js?v=7107ca429f';
+import { pasang, maxMood as mm0, senjataMesh, motorMesh } from './sistem.js?v=7107ca429f';
+import { mobilMesh, modelMobil } from './mobil.js?v=7107ca429f';
+import { connect, openSave } from './net.js?v=7107ca429f';
+import { pakaiNyata, NY } from './kit.js?v=7107ca429f';
+import { realistis } from './tampilan.js?v=7107ca429f';
+import { rupa, sandi, bacaSandi, SENJATA as DAFTAR, BARANG } from './isi.js?v=7107ca429f';
 {
 const $ = i => document.getElementById(i), R = Math.random, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), pick = a => a[R() * a.length | 0];
 const rp = n => 'Rp' + Math.round(n).toLocaleString('id-ID');
@@ -30,7 +30,7 @@ ren.shadowMap.enabled = true; ren.shadowMap.type = T.PCFSoftShadowMap; ren.toneM
 const scene = new T.Scene(), cam = new T.PerspectiveCamera(58, 1, .1, 170); scene.fog = new T.Fog('#f4c58d', 45, 135); scene.background = new T.Color();
 const hemi = new T.HemisphereLight('#fff', '#a8794a', 1.4), sun = new T.DirectionalLight('#fff', 2.6); scene.add(hemi, sun, sun.target);
 sun.castShadow = true; sun.shadow.mapSize.set(touch ? 1024 : 2048, touch ? 1024 : 2048); Object.assign(sun.shadow.camera, { left: -26, right: 26, top: 26, bottom: -26, far: 90 }); sun.shadow.bias = -.0006; sun.shadow.normalBias = .04;
-if (realistis()) try { const { muatNyata } = await import('./nyata.js?v=a2b1c67391'); pakaiNyata(await muatNyata(ren, scene, touch, v => { $('load').textContent = `Memuat kota realistis ${Math.round(v * 100)}%`; })); } catch (e) { console.warn('tampilan realistis gagal dimuat, memakai tampilan ringan', e); }
+if (realistis()) try { const { muatNyata } = await import('./nyata.js?v=7107ca429f'); pakaiNyata(await muatNyata(ren, scene, touch, v => { $('load').textContent = `Memuat kota realistis ${Math.round(v * 100)}%`; })); } catch (e) { console.warn('tampilan realistis gagal dimuat, memakai tampilan ringan', e); }
 if (NY) { sun.shadow.bias = -.00015; sun.shadow.normalBias = .012; } // bayangan menempel ke roda dan kaki
 const JAUHI = []; // tempat berdiri tokoh, jangan ditanami
 modelMobil(MODEL); atur(S.tata); const world = buildWorld(scene, MODEL, motorMesh, mobilMesh, JAUHI), lin = (x, z) => { const p = P(x, z); return [p.x, p.z]; }, pts = [0, 1, 2, 3].map(() => { const l = new T.PointLight('#ffc873', 0, 17, 1.6); scene.add(l); return l; });
@@ -342,7 +342,7 @@ Peta.drawBase(); $('map').width = $('map').height = 320;
 function aturKota(id, sebentar) {
   if (id === T0.id) { if (!sebentar) S.tata = id; return; } sys.naikMotor(false); const pos = [], simpan = (o, x = 'x', z = 'z') => { if (o && o[x] < 500) { const u = U(o[x], o[z]); pos.push([o, x, z, u]); } };
   for (const p of all) { if (p.kind === 'lapak') continue; simpan(p); if (p.home) simpan(p.home, 0, 1); } simpan(me); if (me.mark) simpan(me.mark, 0, 1);
-  scene.remove(world.akar); world.akar.traverse(o => { if (o.isMesh && !o.userData.pinjam) { o.geometry.dispose(); if (o.material.map) { o.material.map.dispose(); o.material.dispose(); } } });
+  scene.remove(world.akar); world.akar.traverse(o => { if (o.isMesh && !o.userData.pinjam) { o.geometry.dispose(); if (o.material.map?.dispose) { o.material.map.dispose(); o.material.dispose(); } } });
   if (!sebentar) S.tata = id; atur(id); Object.assign(world, buildWorld(scene, MODEL, motorMesh, mobilMesh, JAUHI)); jejak(); Peta.drawBase(); for (const [o, x, z, u] of pos) { const q = P(u.x, u.z); o[x] = q.x; o[z] = q.z; if ('ry' in o) o.ry += q.a - u.a; if ('g' in o && Array.isArray(o.g)) o.g = null; }
   let i = 0; const L = world.stalls.filter((s, n) => n % 2 === 0 || !touch); for (const p of all) { if (p.kind === 'lapak') { const s = L[i++]; if (s) { p.x = s.x; p.z = s.z; p.ry = s.ry; } } if (p.kind === 'warga') { p.wp = near(p.x, p.z); const w = WALK[p.wp]; p.x = w[0]; p.z = w[1]; } if (p.kind === 'peer') { const q = P(p.lx, p.lz); p.x = p.tx = q.x; p.z = p.tz = q.z; p.try = p.lr + q.a; } }
   collide(me, .36, S.area); if (S.area === 'kota') yaw = me.ry + Math.PI; me.cd2 = undefined; sys.pasangTempat(); pv.cl(); if (started) { wipe(); save(); }
