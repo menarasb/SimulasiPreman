@@ -1,7 +1,7 @@
 // Perluasan v10: warnet, museum, tugas harian, lelang, sayembara, deposito, pinjaman, permainan klub, antar paket, dan barang jatuh.
 // Dipanggil dari sistem.js; semua angka dan daftar barang ada di isi.js.
-import { Kit, box, cyl, glow, NY } from './kit.js?v=4293696746';
-import { P as Pt } from './tata.js?v=4293696746';
+import { Kit, box, cyl, glow, NY } from './kit.js?v=9df0aa4c36';
+import { P as Pt } from './tata.js?v=9df0aa4c36';
 const acak = s => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return () => { h = Math.imul(h ^ h >>> 15, 2246822507); h = Math.imul(h ^ h >>> 13, 3266489909); return ((h ^= h >>> 16) >>> 0) / 4294967296; }; };
 export const tgl = (t = Date.now()) => { const d = new Date(t); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
 export function pasangTambah(K) {

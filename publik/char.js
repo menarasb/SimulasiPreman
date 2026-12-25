@@ -1,6 +1,6 @@
 // Karakter low-poly bersendi dan animasinya. Arah depan = +z.
-import * as T from './three.module.min.js?v=4293696746';
-import { Kit, box, cyl, ball, NY } from './kit.js?v=4293696746';
+import * as T from './three.module.min.js?v=9df0aa4c36';
+import { Kit, box, cyl, ball, NY } from './kit.js?v=9df0aa4c36';
 const part = f => { const k = new Kit(); f(k); return k.mesh(); };
 export const SKIN = ['#8d5a3b', '#a56b45', '#b97d55', '#7a4a30'];
 export function makeChar(o = {}) {
