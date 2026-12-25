@@ -1,15 +1,15 @@
-import * as T from './three.module.min.js?v=9df0aa4c36';
-import { buildWorld, collide, clear, didalam, rects, lamps, AREA } from './world.js?v=9df0aa4c36';
-import { RUANG } from './ruang.js?v=9df0aa4c36';
-import { makeChar, animate, goyang, PUKUL, play, setAnim, SKIN, pegang } from './char.js?v=9df0aa4c36';
-import * as Peta from './peta.js?v=9df0aa4c36';
-import { atur, P, U, T0, BENTUK, dekat, diLaut, jalur as jalurP, keS, keX } from './tata.js?v=9df0aa4c36';
-import { pasang, maxMood as mm0, senjataMesh, motorMesh } from './sistem.js?v=9df0aa4c36';
-import { mobilMesh, modelMobil } from './mobil.js?v=9df0aa4c36';
-import { connect, openSave } from './net.js?v=9df0aa4c36';
-import { pakaiNyata, NY } from './kit.js?v=9df0aa4c36';
-import { realistis } from './tampilan.js?v=9df0aa4c36';
-import { rupa, sandi, bacaSandi, SENJATA as DAFTAR, BARANG } from './isi.js?v=9df0aa4c36';
+import * as T from './three.module.min.js?v=a2b1c67391';
+import { buildWorld, collide, clear, didalam, rects, lamps, AREA } from './world.js?v=a2b1c67391';
+import { RUANG } from './ruang.js?v=a2b1c67391';
+import { makeChar, animate, goyang, PUKUL, play, setAnim, SKIN, pegang } from './char.js?v=a2b1c67391';
+import * as Peta from './peta.js?v=a2b1c67391';
+import { atur, P, U, T0, BENTUK, dekat, diLaut, jalur as jalurP, keS, keX } from './tata.js?v=a2b1c67391';
+import { pasang, maxMood as mm0, senjataMesh, motorMesh } from './sistem.js?v=a2b1c67391';
+import { mobilMesh, modelMobil } from './mobil.js?v=a2b1c67391';
+import { connect, openSave } from './net.js?v=a2b1c67391';
+import { pakaiNyata, NY } from './kit.js?v=a2b1c67391';
+import { realistis } from './tampilan.js?v=a2b1c67391';
+import { rupa, sandi, bacaSandi, SENJATA as DAFTAR, BARANG } from './isi.js?v=a2b1c67391';
 {
 const $ = i => document.getElementById(i), R = Math.random, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), pick = a => a[R() * a.length | 0];
 const rp = n => 'Rp' + Math.round(n).toLocaleString('id-ID');
@@ -30,9 +30,10 @@ ren.shadowMap.enabled = true; ren.shadowMap.type = T.PCFSoftShadowMap; ren.toneM
 const scene = new T.Scene(), cam = new T.PerspectiveCamera(58, 1, .1, 170); scene.fog = new T.Fog('#f4c58d', 45, 135); scene.background = new T.Color();
 const hemi = new T.HemisphereLight('#fff', '#a8794a', 1.4), sun = new T.DirectionalLight('#fff', 2.6); scene.add(hemi, sun, sun.target);
 sun.castShadow = true; sun.shadow.mapSize.set(touch ? 1024 : 2048, touch ? 1024 : 2048); Object.assign(sun.shadow.camera, { left: -26, right: 26, top: 26, bottom: -26, far: 90 }); sun.shadow.bias = -.0006; sun.shadow.normalBias = .04;
-if (realistis()) try { const { muatNyata } = await import('./nyata.js?v=9df0aa4c36'); pakaiNyata(await muatNyata(ren, scene, touch, v => { $('load').textContent = `Memuat kota realistis ${Math.round(v * 100)}%`; })); } catch (e) { console.warn('tampilan realistis gagal dimuat, memakai tampilan ringan', e); }
+if (realistis()) try { const { muatNyata } = await import('./nyata.js?v=a2b1c67391'); pakaiNyata(await muatNyata(ren, scene, touch, v => { $('load').textContent = `Memuat kota realistis ${Math.round(v * 100)}%`; })); } catch (e) { console.warn('tampilan realistis gagal dimuat, memakai tampilan ringan', e); }
 if (NY) { sun.shadow.bias = -.00015; sun.shadow.normalBias = .012; } // bayangan menempel ke roda dan kaki
-modelMobil(MODEL); atur(S.tata); const world = buildWorld(scene, MODEL, motorMesh, mobilMesh), lin = (x, z) => { const p = P(x, z); return [p.x, p.z]; }, pts = [0, 1, 2, 3].map(() => { const l = new T.PointLight('#ffc873', 0, 17, 1.6); scene.add(l); return l; });
+const JAUHI = []; // tempat berdiri tokoh, jangan ditanami
+modelMobil(MODEL); atur(S.tata); const world = buildWorld(scene, MODEL, motorMesh, mobilMesh, JAUHI), lin = (x, z) => { const p = P(x, z); return [p.x, p.z]; }, pts = [0, 1, 2, 3].map(() => { const l = new T.PointLight('#ffc873', 0, 17, 1.6); scene.add(l); return l; });
 const size = () => { const w = innerWidth, h = innerHeight; ren.setPixelRatio(Math.min(devicePixelRatio, touch ? 1.3 : 1.75)); ren.setSize(w, h, false); cam.aspect = w / h; cam.fov = cam.dasar = w < h ? 72 : 58; cam.updateProjectionMatrix(); }; addEventListener('resize', size); size();
 
 // ---------- orang ----------
@@ -139,7 +140,7 @@ function alarm() { if (S.tenang) { S.tenang = 0; return toast('Kenalanmu di pos 
 function calm() { wanted = 0; hansip.forEach(drop); hansip = []; }
 function go(area, x, z, ry = 0) { sys.naikMotor(false); sys.tutup(); S.area = area; const q = P(x, z); me.x = q.x; me.z = q.z; me.ry = ry + q.a; diam(); yaw = me.ry + Math.PI; shut(); if (mini) end(1); me.fight = null; me.c.act = ''; wipe(); }
 const dalam = () => !!RUANG[S.area] && !(S.lock > 0);
-function masuk(r) { if (wanted) return toast('Pintunya dikunci. Lepas dulu dari hansip.', 'no'); if (me.fight) return toast('Selesaikan dulu tarungnya.', 'no'); if (sys.reb) return toast('Jangan tinggalkan wilayah yang sedang direbut.', 'no'); const luas = NY?.isi.punya(r.id); go(r.id, r.masuk[0], r.masuk[1] - (luas ? 1.6 : 0), r.yaw ?? Math.PI); pitch = luas ? .2 : .34; snd(300, .12, 'triangle', .1, 180); save(); }
+function masuk(r) { if (wanted) return toast('Pintunya dikunci. Lepas dulu dari hansip.', 'no'); if (me.fight) return toast('Selesaikan dulu tarungnya.', 'no'); if (sys.reb) return toast('Jangan tinggalkan wilayah yang sedang direbut.', 'no'); const luas = NY?.isi.punya(r.id); go(r.id, r.masuk[0], r.masuk[1] - (luas && !r.sempit ? 1.6 : 0), r.yaw ?? Math.PI); pitch = luas ? .2 : .34; snd(300, .12, 'triangle', .1, 180); save(); }
 function keluar() { const r = RUANG[S.area]; if (!r) return; go('kota', ...r.luar, r.hadap); yaw = me.ry + 1.2; snd(200, .12, 'triangle', .1, 320); save(); }
 const wipe = () => { $('wipe').className = ''; void $('wipe').offsetWidth; $('wipe').className = 'go'; };
 function jail() { calm(); S.lock = Math.min(150, 60 + S.lvl * 3) * sys.F.sel(); go('sel', 601, 0); toast('Ketangkap! Push-up biar cepat keluar, atau ngomong sama Pak Sipir.', 'no'); sfx.bad(); save(); }
@@ -342,7 +343,7 @@ function aturKota(id, sebentar) {
   if (id === T0.id) { if (!sebentar) S.tata = id; return; } sys.naikMotor(false); const pos = [], simpan = (o, x = 'x', z = 'z') => { if (o && o[x] < 500) { const u = U(o[x], o[z]); pos.push([o, x, z, u]); } };
   for (const p of all) { if (p.kind === 'lapak') continue; simpan(p); if (p.home) simpan(p.home, 0, 1); } simpan(me); if (me.mark) simpan(me.mark, 0, 1);
   scene.remove(world.akar); world.akar.traverse(o => { if (o.isMesh && !o.userData.pinjam) { o.geometry.dispose(); if (o.material.map) { o.material.map.dispose(); o.material.dispose(); } } });
-  if (!sebentar) S.tata = id; atur(id); Object.assign(world, buildWorld(scene, MODEL, motorMesh, mobilMesh)); jejak(); Peta.drawBase(); for (const [o, x, z, u] of pos) { const q = P(u.x, u.z); o[x] = q.x; o[z] = q.z; if ('ry' in o) o.ry += q.a - u.a; if ('g' in o && Array.isArray(o.g)) o.g = null; }
+  if (!sebentar) S.tata = id; atur(id); Object.assign(world, buildWorld(scene, MODEL, motorMesh, mobilMesh, JAUHI)); jejak(); Peta.drawBase(); for (const [o, x, z, u] of pos) { const q = P(u.x, u.z); o[x] = q.x; o[z] = q.z; if ('ry' in o) o.ry += q.a - u.a; if ('g' in o && Array.isArray(o.g)) o.g = null; }
   let i = 0; const L = world.stalls.filter((s, n) => n % 2 === 0 || !touch); for (const p of all) { if (p.kind === 'lapak') { const s = L[i++]; if (s) { p.x = s.x; p.z = s.z; p.ry = s.ry; } } if (p.kind === 'warga') { p.wp = near(p.x, p.z); const w = WALK[p.wp]; p.x = w[0]; p.z = w[1]; } if (p.kind === 'peer') { const q = P(p.lx, p.lz); p.x = p.tx = q.x; p.z = p.tz = q.z; p.try = p.lr + q.a; } }
   collide(me, .36, S.area); if (S.area === 'kota') yaw = me.ry + Math.PI; me.cd2 = undefined; sys.pasangTempat(); pv.cl(); if (started) { wipe(); save(); }
 }
@@ -360,7 +361,7 @@ function petaOpen(v) { if (v && (!started || dlg || mini)) return; if (v) sys.tu
 $('map').onclick = () => petaOpen(true); $('px').onclick = () => petaOpen(false); $('pp').onclick = () => pv.zoom(1.4); $('pn').onclick = () => pv.zoom(1 / 1.4); $('pk').onclick = () => { const s = petaState(null); pv.focus(s.x, s.z, 3); }; $('pq').onclick = () => { const g = goalNow(); if (g) pv.focus(g[0], g[1], 3); }; $('pm').onclick = () => setMark(null); addEventListener('resize', () => pv.cl());
 const cs = { d: [new T.Color('#8ecbe8'), new T.Color('#fff4dc'), new T.Color('#c9b48a')], s: [new T.Color('#f2a25c'), new T.Color('#ffb066'), new T.Color('#a8745a')], n: [new T.Color('#1b2a4a'), new T.Color('#7f9be0'), new T.Color('#3c3a55')] }, tmp = new T.Color();
 let clock = 150, hudT = 0, prev = 0, frames = 0;
-function sky(dt) { clock += dt; const h = clock % 600 / 600, seg = h < .3 ? ['s', 'd', h / .3] : h < .5 ? ['d', 'd', 0] : h < .65 ? ['d', 's', (h - .5) / .15] : h < .75 ? ['s', 'n', (h - .65) / .1] : h < .92 ? ['n', 'n', 0] : ['n', 's', (h - .92) / .08], [a, b, t] = seg, L = i => tmp.copy(cs[a][i]).lerp(cs[b][i], t), night = (a === 'n' ? 1 - t : 0) + (b === 'n' ? t : 0) + (a === 'n' && b === 'n' ? 0 : 0); const N = clamp(a === 'n' && b === 'n' ? 1 : night, 0, 1); scene.background.copy(L(0)); scene.fog.color.copy(scene.background); sun.color.copy(L(1)); hemi.color.copy(L(0)).lerp(tmp.set('#fff'), .55); hemi.groundColor.copy(L(2)); hemi.intensity = 1.5 - N * .55; sun.intensity = 2.7 - N * 1.9; const an = .5 + h * 2.2; sun.position.set(me.x + Math.cos(an) * 26, 30, me.z - 16); sun.target.position.set(me.x, 0, me.z); if (RUANG[S.area]) { scene.background.set('#17130f'); scene.fog.color.copy(scene.background); hemi.intensity = 2.1; hemi.color.set('#fff3e0'); hemi.groundColor.set('#8a6a50'); sun.color.set('#fff0d8'); sun.intensity = 1.5; sun.position.set(me.x + 7, 30, me.z + 9); } lamps.map(l => [l, Math.hypot(l[0] - me.x, l[2] - me.z)]).sort((p, q) => p[1] - q[1]).slice(0, 4).forEach(([l], i) => { pts[i].position.set(...l); pts[i].intensity = (RUANG[S.area] ? 9 : N * 38); }); if (NY) { NY.langit(N, !!RUANG[S.area], cam, sun, hemi, h); if (NY.isi.awas(RUANG, world.grup, S.area, me.x, me.z, N, h, cam)) { hemi.intensity *= .62 - N * .12; sun.intensity *= .5; for (const p of pts) p.intensity *= .5; } } }
+function sky(dt) { clock += dt; if (NY) NY.hijau.waktu.value += dt; const h = clock % 600 / 600, seg = h < .3 ? ['s', 'd', h / .3] : h < .5 ? ['d', 'd', 0] : h < .65 ? ['d', 's', (h - .5) / .15] : h < .75 ? ['s', 'n', (h - .65) / .1] : h < .92 ? ['n', 'n', 0] : ['n', 's', (h - .92) / .08], [a, b, t] = seg, L = i => tmp.copy(cs[a][i]).lerp(cs[b][i], t), night = (a === 'n' ? 1 - t : 0) + (b === 'n' ? t : 0) + (a === 'n' && b === 'n' ? 0 : 0); const N = clamp(a === 'n' && b === 'n' ? 1 : night, 0, 1); scene.background.copy(L(0)); scene.fog.color.copy(scene.background); sun.color.copy(L(1)); hemi.color.copy(L(0)).lerp(tmp.set('#fff'), .55); hemi.groundColor.copy(L(2)); hemi.intensity = 1.5 - N * .55; sun.intensity = 2.7 - N * 1.9; const an = .5 + h * 2.2; sun.position.set(me.x + Math.cos(an) * 26, 30, me.z - 16); sun.target.position.set(me.x, 0, me.z); if (RUANG[S.area]) { scene.background.set('#17130f'); scene.fog.color.copy(scene.background); hemi.intensity = 2.1; hemi.color.set('#fff3e0'); hemi.groundColor.set('#8a6a50'); sun.color.set('#fff0d8'); sun.intensity = 1.5; sun.position.set(me.x + 7, 30, me.z + 9); } lamps.map(l => [l, Math.hypot(l[0] - me.x, l[2] - me.z)]).sort((p, q) => p[1] - q[1]).slice(0, 4).forEach(([l], i) => { pts[i].position.set(...l); pts[i].intensity = (RUANG[S.area] ? 9 : N * (NY ? 85 : 38)); }); if (NY) { NY.langit(N, !!RUANG[S.area], cam, sun, hemi, h); if (NY.isi.awas(RUANG, world.grup, S.area, me.x, me.z, N, h, cam)) { hemi.intensity *= .62 - N * .12; sun.intensity *= .5; for (const p of pts) p.intensity *= .5; } } }
 const ray = new T.Vector3();
 // kamera mengikuti dengan lembut: sendiri berputar ke belakang pemain saat jalan, dan ke belakang punggung saat tarung. Kalau pemain baru saja memutarnya sendiri, dibiarkan
 function kamera(dt) {
@@ -400,7 +401,7 @@ function tick(dt) {
   { const f = me.fight; bidik.visible = started && !!f && f.st !== 'ko' && f.area === S.area; if (bidik.visible) { bidik.position.set(f.x, .04, f.z); bidik.rotation.z = clock * 1.4; bidik.material.color.set(f.st === 'wind' ? '#ff3b2f' : '#ffd21f'); bidik.scale.setScalar(f.st === 'wind' ? 1.2 : 1); } }
   for (let i = fx.length; i--;) { const f = fx[i]; f.t += dt; f.s.position.y += dt * .8; f.s.material.opacity = Math.min(1, (1.5 - f.t) * 2); if (f.t > 1.5) { scene.remove(f.s); f.s.material.map.dispose(); f.s.material.dispose(); fx.splice(i, 1); } }
   if (mini) { if (mini.lock > 0) mini.lock -= dt; mini.t += dt; $('mc').style.left = mpos() * 100 + '%'; if (mini.t > 7) { mini.t = 0; mini.bad = Math.max(mini.bad, .1); if (++mini.i >= mini.rounds) end(); else zone(); } }
-  if (started) { const inside = !!RUANG[S.area], D = me.ride ? dist + (me.mb ? 2.6 : 1.5) : inside ? Math.min(dist, 5.4) : dist, cp = Math.cos(pitch), hy = 1.55; kamera(dt); const hx = me.fx, hz = me.fz; ray.set(Math.sin(yaw) * cp, Math.sin(pitch), Math.cos(yaw) * cp); let d = D; for (let s = .6; s <= D; s += .2) { const x = hx + ray.x * s, y = hy + ray.y * s, z = hz + ray.z * s; if (rects.some(r => r.h > 1.4 && r.h > y - .1 && r.w > .6 && didalam(r, x, z, .2))) { d = Math.max(.9, s - .3); break; } } if (inside && NY?.isi.punya(S.area)) { const r = RUANG[S.area], b = (o, v, m) => v > 0 ? (m - o) / v : v < 0 ? (-m - o) / v : 99; d = Math.max(1.5, Math.min(d, b(hx - r.X, ray.x, r.w - .2), b(hz, ray.z, r.p - .2), ray.y > 0 ? (3.15 - hy - .25) / ray.y : 99)); } // kamera tetap di dalam ruangan
+  if (started) { const inside = !!RUANG[S.area], D = me.ride ? dist + (me.mb ? 2.6 : 1.5) : inside ? Math.min(dist, 5.4) : dist, cp = Math.cos(pitch), hy = 1.55; kamera(dt); const hx = me.fx, hz = me.fz; ray.set(Math.sin(yaw) * cp, Math.sin(pitch), Math.cos(yaw) * cp); let d = D; for (let s = .6; s <= D; s += .2) { const x = hx + ray.x * s, y = hy + ray.y * s, z = hz + ray.z * s; if (rects.some(r => r.h > 1.4 && r.h > y - .1 && r.w > .6 && didalam(r, x, z, .2))) { d = Math.max(.9, s - .3); break; } } if (inside && NY?.isi.punya(S.area)) { const r = RUANG[S.area], b = (o, v, m) => v > 0 ? (m - o) / v : v < 0 ? (-m - o) / v : 99; d = Math.max(1.5, Math.min(d, b(hx - (r.X ?? r.pusat[0]), ray.x, r.w - .2), b(hz - (r.pusat?.[1] || 0), ray.z, r.p - .2), ray.y > 0 ? (3.15 - hy - .25) / ray.y : 99)); } // kamera tetap di dalam ruangan
     me.cd2 = (me.cd2 ?? d) + (d - (me.cd2 ?? d)) * Math.min(1, (d < me.cd2 ? 25 : 5) * dt); d = me.cd2; shake = Math.max(0, shake - dt); const g1 = Math.sin(clock * 71) * shake * .32, g2 = Math.sin(clock * 97 + 1) * shake * .28; cam.position.set(hx + ray.x * d + Math.cos(yaw) * g1, Math.max(.35, hy + ray.y * d + .25 + g2), hz + ray.z * d - Math.sin(yaw) * g1); cam.lookAt(hx, hy + .1, hz); }
   else { const a = clock * .05, q = lin(Math.sin(a) * 3, 7.4), n = P(0, 8), v = lin(Math.sin(a) * 1.2, 8); cam.position.set(q[0] - Math.sin(n.a) * 15.9, 3.4, q[1] - Math.cos(n.a) * 15.9); cam.lookAt(v[0], .5, v[1]); }
   sky(dt); traffic(dt);

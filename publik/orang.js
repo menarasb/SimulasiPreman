@@ -1,5 +1,5 @@
 // Karakter realistis: badan, baju, dan rambut buatan Blender (karakter3d.json) digabung jadi satu kulit bertulang per orang. Nama sendi sama dengan char.js.
-import * as T from './three.module.min.js?v=9df0aa4c36';
+import * as T from './three.module.min.js?v=a2b1c67391';
 const biner = (s, K) => new K(Uint8Array.from(atob(s), c => c.charCodeAt(0)).buffer);
 const LIN = Uint16Array.from({ length: 256 }, (_, i) => { const v = i / 255; return Math.round((v < .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4) * 65535); });
 const TULANG = ['b', 'torso', 'head', 'al', 'fl', 'ar', 'fr', 'll', 'sl', 'lr', 'sr'], MIRING = .06;
@@ -16,9 +16,28 @@ const CORAK = {
 export async function muatOrang(NY) {
   const data = await fetch('./karakter3d.json').then(r => { if (!r.ok) throw r.status; return r.json(); });
   const bahan = new T.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0 });
-  bahan.onBeforeCompile = (s, r) => { NY.bahan.onBeforeCompile(s, r); s.fragmentShader = s.fragmentShader.replace('rata ? .8', 'rata ? (L == 1. ? .56 : L == 2. ? .08 : L == 3. ? .4 : .8)').replace('vWp.xz * .021 + vWp.y * .013', 'vLuv * .37').replace('? .5 : .3)', '? .5 : .1)').replace('diffuseColor.rgb *= bW / .45;', 'diffuseColor.rgb *= L == 10. ? mix(vec3(1.), bW / .45, .3) : bW / .45;'); }; // lap 1 kulit, 2 mata dan kaca, 3 kulit sepatu
+  // rincian kulit, kain, denim, dan kulit sepatu dihitung dari letak titik pada pose awal, jadi menempel di badan saat bergerak. Hilang perlahan bila jauh supaya tidak berkerlip.
+  const rinci = (s, jenis) => {
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vP0;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvP0 = position;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
+varying vec3 vP0;
+float ac(vec3 p) { p = fract(p * vec3(.1031, .1030, .0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
+float ds(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(mix(ac(i), ac(i + vec3(1, 0, 0)), f.x), mix(ac(i + vec3(0, 1, 0)), ac(i + vec3(1, 1, 0)), f.x), f.y), mix(mix(ac(i + vec3(0, 0, 1)), ac(i + vec3(1, 0, 1)), f.x), mix(ac(i + vec3(0, 1, 1)), ac(i + vec3(1, 1, 1)), f.x), f.y), f.z); }`)
+      .replace(jenis === 'lap' ? 'float L = floor(vLap + .5);' : '#include <map_fragment>', (jenis === 'lap' ? 'float L = floor(vLap + .5); bool denim = L == 17., janggut = L == 18.; if (denim) L = 10.; if (janggut) L = 1.;' : '#include <map_fragment>\nconst float L = 10.; const bool denim = false, janggut = false;') + `
+        float tb = 0., rk = 0., px = max(length(fwidth(vP0)), 1e-6), h1 = 1. - smoothstep(.0007, .0022, px), h2 = 1. - smoothstep(.004, .016, px); vec3 P0 = vP0; bool kulit = L == 1. && vColor.r > vColor.b * 1.12;
+        if (kulit) { float a = ds(P0 * 23.), b = ds(P0 * 88.), c = ds(P0 * 420.); diffuseColor.rgb *= mix(vec3(1.), mix(vec3(.93, .87, .83), vec3(1.06, 1.05, 1.04), a) * (.94 + .12 * b), h2) * mix(1., .92 + .16 * c, h1); tb = (ds(P0 * 900.) * .00022 + c * .00028) * h1 + b * .0005 * h2; rk = (b - .5) * .16 + (c - .5) * .14 * h1;
+          if (janggut) { float m = smoothstep(-.02, .035, P0.z) * (1. - smoothstep(1.575, 1.612, P0.y + abs(P0.x) * -.35)) * smoothstep(1.44, 1.5, P0.y); diffuseColor.rgb *= mix(vec3(1.), vec3(.74, .76, .79) * mix(1., .8 + .4 * ds(P0 * 1300.), h1), m * .55); } }
+        else if (L == 10.) { float lp = ds(P0 * vec3(17., 6., 17.) + ds(P0 * 9.) * 2.2), l2 = ds(P0 * vec3(44., 19., 44.)); float l3 = 1. - abs(2. * ds(P0 * vec3(11., 17., 11.) + ds(P0 * 7.) * 2.5) - 1.); l3 = smoothstep(.35, 1., l3) * smoothstep(.25, .7, ds(P0 * 6.5 + 4.)); tb = (lp * .0075 + l2 * .0018 + l3 * (denim ? .007 : .0045)) * h2; diffuseColor.rgb *= mix(1., .84 + .22 * lp + .08 * l2, h2) * mix(1., .93 + .14 * ds(P0 * 700.), h1);
+          if (denim) { float sr = ds(P0 * vec3(900., 110., 900.)), k = exp(-pow((P0.y - .52) / .1, 2.)) + .8 * exp(-pow((P0.y - .78) / .13, 2.)); k *= smoothstep(-.02, .07, P0.z); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(.3, .59, .11))) * vec3(1.7, 1.8, 1.95) + vec3(.085, .1, .125), clamp(.16 + k * .55 + (l3 - .5) * .3 + (lp - .5) * .2, 0., .8)); diffuseColor.rgb *= mix(1., (.62 + .76 * sr), h1 * .7 + h2 * .3); }
+          diffuseColor.rgb *= mix(vec3(.80, .76, .70), vec3(1.), smoothstep(.02, .3, P0.y)); }
+        else if (L == 3.) { float a = ds(P0 * vec3(60., 90., 38.)); tb = (a * .0011 + ds(P0 * 300.) * .0002) * h2; rk = (a - .5) * .3; diffuseColor.rgb *= .84 + .3 * ds(P0 * 30.); diffuseColor.rgb = mix(vec3(.24, .2, .15), diffuseColor.rgb, .55 + .45 * smoothstep(.0, .07, P0.y)); }`)
+      .replace('#include <metalnessmap_fragment>', 'roughnessFactor = clamp(roughnessFactor + rk, .08, 1.);\n#include <metalnessmap_fragment>').replace('float metalnessFactor = L == 15.', 'roughnessFactor = clamp(roughnessFactor + rk, .08, 1.); float metalnessFactor = L == 15.')
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>').replace('#include <lights_physical_fragment>', `if (tb != 0.) { vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition), r1 = cross(sy, normal), r2 = cross(normal, sx); float dt = dot(sx, r1) * faceDirection; normal = normalize(abs(dt) * normal - sign(dt) * (dFdx(tb) * r1 + dFdy(tb) * r2)); }\n#include <lights_physical_fragment>`)
+      .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nif (kulit) { reflectedLight.directDiffuse *= vec3(1.05, .985, .95); reflectedLight.indirectDiffuse *= vec3(1.12, .97, .9); } else if (L == 10.) { float tp = pow(1. - abs(dot(normal, normalize(vViewPosition))), 3.); reflectedLight.indirectDiffuse *= 1. + tp * .5; }');
+  };
+  bahan.onBeforeCompile = (s, r) => { NY.bahan.onBeforeCompile(s, r); s.fragmentShader = s.fragmentShader.replace('rata ? .8', 'rata ? (L == 1. ? .56 : L == 2. ? .08 : L == 3. ? .4 : .8)').replace('vWp.xz * .021 + vWp.y * .013', 'vLuv * .37').replace('? .5 : .3)', '? .5 : .1)').replace('diffuseColor.rgb *= bW / .45;', 'diffuseColor.rgb *= L == 10. ? mix(vec3(1.), bW / .45, .3) : bW / .45;');  rinci(s, 'lap'); }; // lap 1 kulit, 2 mata dan kaca, 3 kulit sepatu
   bahan.customProgramCacheKey = () => 'orang';
-  const corak = {}, bahanCorak = (jenis, warna) => corak[jenis + warna] ||= (() => { const c = document.createElement('canvas'); c.width = c.height = 1024; const x = c.getContext('2d'); x.filter = 'saturate(.8) brightness(.93)'; x.fillStyle = warna[0]; x.fillRect(0, 0, 1024, 1024); CORAK[jenis](x, warna); const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; const m = new T.MeshStandardMaterial({ map: t, vertexColors: true, roughness: .88 }); m.customProgramCacheKey = () => 'corak'; return NY.kabut(m); })();
+  const corak = {}, bahanCorak = (jenis, warna) => corak[jenis + warna] ||= (() => { const c = document.createElement('canvas'); c.width = c.height = 1024; const x = c.getContext('2d'); x.filter = 'saturate(.8) brightness(.93)'; x.fillStyle = warna[0]; x.fillRect(0, 0, 1024, 1024); CORAK[jenis](x, warna); const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; const m = new T.MeshStandardMaterial({ map: t, vertexColors: true, roughness: .88 }); m.customProgramCacheKey = () => 'corak'; m.onBeforeCompile = s => rinci(s, 'corak'); return NY.kabut(m); })();
   const buka = a => { // satu potongan: sandi ringkas jadi larik siap gabung
     if (a.pos) return a; const p = biner(a.p, Int16Array), c = biner(a.c, Uint8Array), u = biner(a.u, Uint16Array); a.pos = new Float32Array(p.length); for (let i = 0; i < p.length; i++) a.pos[i] = p[i] / 32767 * 2.2; a.nor = biner(a.n, Int8Array); a.col = new Uint16Array(c.length); for (let i = 0; i < c.length; i++) a.col[i] = LIN[c[i]];
     a.luv = new Float32Array(u.length); for (let i = 0; i < u.length; i++) a.luv[i] = u[i] / 1024; a.lap = biner(a.b, Uint8Array); a.si = biner(a.j, Uint8Array); a.sw = biner(a.w, Uint8Array); a.idx = biner(a.i, Uint16Array); a.p = a.n = a.c = a.u = a.b = a.j = a.w = a.i = 0; return a;
@@ -41,11 +60,12 @@ export async function muatOrang(NY) {
     const n = a.lap.length, wakil = new Uint16Array(n), sel = new Map(), out = [], S = .04; for (let i = 0; i < n; i++) { const k = Math.round(a.pos[i * 3] / S) + ',' + Math.round(a.pos[i * 3 + 1] / S) + ',' + Math.round(a.pos[i * 3 + 2] / S); if (!sel.has(k)) sel.set(k, i); wakil[i] = sel.get(k); }
     for (let i = 0; i < a.idx.length; i += 3) { const x = wakil[a.idx[i]], y = wakil[a.idx[i + 1]], z = wakil[a.idx[i + 2]]; if (x !== y && y !== z && x !== z) out.push(x, y, z); } return Uint16Array.from(out);
   })();
+  const biru = w => { warna.set(w); return warna.b > warna.r * 1.25 && warna.b >= warna.g; }; // celana biru dibuat dari denim
   return function makeOrang(c) {
     const wanita = c.wanita ?? !!(c.bun || c.hat === 'hijab' || c.long && !c.kumis), sx = wanita ? 'w' : 'p', D = data[sx].a, R = rangka[sx], L = [], acakan = kode(c), pas = (n, w = '#ffffff', lap = -1, bh = null) => D[n] && L.push([buka(D[n]), w, lap, bh]);
     const jk = c.jaket, kulitJaket = jk === '#1b1b1f' ? 3 : -1, iv = c.scale > 1.05 ? (wanita ? 1 : 1) : c.belly ? (wanita ? 1 : 2) : acakan % (wanita ? 2 : 3), topi = c.hat && !['botak', 'mahkota', 'ikat', 'hijab'].includes(c.hat), rb = c.hair;
     // kepala
-    pas('kepala' + iv, c.skin); pas('mata' + iv); pas((c.mean ? 'alisg' : 'alis') + iv, rb); if (c.scar) pas('luka'); if (c.kumis && !c.masker) pas('kumis', rb);
+    pas('kepala' + iv, c.skin, wanita ? -1 : 18); pas('mata' + iv); pas((c.mean ? 'alisg' : 'alis') + iv, rb); if (c.scar) pas('luka'); if (c.kumis && !c.masker) pas('kumis', rb);
     if (c.hat === 'hijab') pas('hijab', c.hatc || '#0a7a3d'); else if (c.hat !== 'helm') {
       if (c.hat !== 'botak') pas(topi ? 'rambutt' : wanita ? 'rambut' : c.hat === 'ikat' ? 'rambut2' : ['rambut', 'rambut2', 'rambut3'][(acakan >>> 4) % 3], rb); if (c.long) pas('panjang', rb); if (c.bun) pas('sanggul', rb);
     }
@@ -58,7 +78,7 @@ export async function muatOrang(NY) {
     if (c.dasi) pas('dasi', c.dasi); const panjangL = c.sleeve || jk; if (!panjangL) { pas('lengan', c.skin); if (c.tato) pas('tato', '#2c4a47'); }
     if (c.glove && !c.gkecil) pas('tinju', c.glove, 3); else if (c.glove) pas('sarungtgn', c.glove); else pas('tangan', c.skin); if (c.jam) { pas('jamtali', '#1d1f24'); pas('jam', c.jam); }
     const cc = c.belang ? ['loreng', [c.pants, ...c.belang]] : c.lis ? ['lis', [c.pants, c.lis]] : c.sobek ? ['sobek', [c.pants]] : null, mc = cc && bahanCorak(...cc);
-    pas(c.shorts ? 'pendek' : 'celana', mc ? '#ffffff' : c.pants, -1, mc); if (c.shorts) pas('betis', c.skin);
+    pas(c.shorts ? 'pendek' : 'celana', mc ? '#ffffff' : c.pants, mc || !biru(c.pants) ? -1 : 17, mc); if (c.shorts) pas('betis', c.skin);
     if (c.jepit || !c.shoe && c.apron) { pas('kaki', c.skin); pas('jepit', c.jepit || '#1667b7'); pas('jepitsol', c.jepit || '#1667b7'); } else { const e = c.shoe || '#2b1d14', emas = e === '#ffd21f' ? 15 : e === '#17181c' || c.bot || !c.shoe ? 3 : 0; pas('sepatu', e, emas); pas('sol', c.sol || (c.shoe === '#e9e4d8' ? '#f4f2ea' : '#1a1512')); pas('tali', c.bot || emas === 3 ? '#15110d' : '#f4f1e8'); if (c.bot) pas('bot', e); }
     // aksesori
     if (c.apron) pas('celemek', c.apron); if (c.syal) pas('syal', c.syal); if (c.kalung) { pas('kalung', c.kalung); if (c.liontin) pas('liontin', c.kalung); } if (c.sarung) pas('sarung', c.sarung); if (c.pinggang) { pas('sabuktas', '#1d1f24'); pas('tasp', c.pinggang); } if (c.ransel) { pas('ransel', c.ransel); pas('tali_ransel', c.ransel); } if (c.jubah) { pas('jubah', c.jubah); pas('jubahb', '#e8dcc0'); }

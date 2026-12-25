@@ -1,6 +1,6 @@
 // Peta kecil dan peta besar. Koordinat dunia: x ke kanan, z ke bawah (utara di atas).
-import { rects, places } from './world.js?v=9df0aa4c36';
-import { T0, P as PL, jalur, keS } from './tata.js?v=9df0aa4c36';
+import { rects, places } from './world.js?v=a2b1c67391';
+import { T0, P as PL, jalur, keS } from './tata.js?v=a2b1c67391';
 let X0 = -61, Z0 = -31, W = 214, H = 82; const K = 6, calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const base = document.createElement('canvas');
 export function drawBase() {

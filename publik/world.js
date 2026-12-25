@@ -1,9 +1,9 @@
 // Pasar Modern Rawajaya: bangunan, lapak, jalan, tabrakan, dan ruang dalam (sel, bangsal).
-import * as T from './three.module.min.js?v=9df0aa4c36';
-import { Kit as Kit0, box, cyl, ball, solid, glow, NY, papan } from './kit.js?v=9df0aa4c36';
-import { hias, hiasRuang } from './hiasan.js?v=9df0aa4c36';
-import { RUANG, batasRuang, bangunRuang } from './ruang.js?v=9df0aa4c36';
-import { P, T0, jalur, dekat, keS, kurung, diLaut } from './tata.js?v=9df0aa4c36';
+import * as T from './three.module.min.js?v=a2b1c67391';
+import { Kit as Kit0, box, cyl, ball, solid, glow, NY, papan } from './kit.js?v=a2b1c67391';
+import { hias, hiasRuang } from './hiasan.js?v=a2b1c67391';
+import { RUANG, batasRuang, bangunRuang } from './ruang.js?v=a2b1c67391';
+import { P, T0, jalur, dekat, keS, kurung, diLaut } from './tata.js?v=a2b1c67391';
 // Kit yang memasang bentuk lewat tata kota; raw() memakai koordinat dunia apa adanya.
 class Kit extends Kit0 { at(x = 0, z = 0, ry = 0, y = 0) { const p = P(x, z); return super.at(p.x, p.z, ry + p.a, y); } raw() { return super.at(); } model(m, x, z, ry = 0, s = 1, y = 0) { const p = P(x, z); return super.model(m, p.x, p.z, ry + p.a, s, y); } polos(m, x, z, ry, s) { return super.model(m, x, z, ry, s); } }
 export const rects = [], lamps = [], places = [];
@@ -23,7 +23,7 @@ export function sign(text, sub, w, h, bg = '#fff', fg = '#d7261e', fg2 = '#0a7a3
   const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4;
   return new T.Mesh(new T.PlaneGeometry(w, h), papan(t));
 }
-export function buildWorld(akar, M, motorM, mobilM) {
+export function buildWorld(akar, M, motorM, mobilM, jauhi = []) { // jauhi: titik tokoh, tidak ditanami
   seed = 7; rects.length = lamps.length = places.length = 0; const scene = new T.Group(); akar.add(scene); let wadah = scene; const grup = {}, ke = id => wadah = id ? grup[id] ||= scene.add(new T.Group()).children.at(-1) : scene; const LURUS = T0.id === 'lurus', lampu = (x, y, z) => { const p = P(x, z); lamps.push([p.x, y, p.z]); };
   Kit0.auto = !!NY; let k = new Kit(), gl = new Kit(), noToko = 0;
   const put = (m, x, y, z, ry = 0, rx = 0) => { const p = P(x, z); m.position.set(p.x, y, p.z); m.rotation.set(rx, ry + p.a, 0, 'YXZ'); wadah.add(m); return m; };
@@ -44,7 +44,7 @@ export function buildWorld(akar, M, motorM, mobilM) {
   const tembok = (x, z, w, d) => { k.at(x, z).add(box(w, 2.6, d), '#d8cbb0', 0, 1.3, 0); k.add(box(w + .15, .18, d + .15), '#9c4a32', 0, 2.65, 0); wall(x, z, w, d, 2.7); };
   if (LURUS) { tembok(0, 50, 122, .6); tembok(0, -30, 122, .6); for (const s of [-1, 1]) { tembok(s * 60, 28.5, .6, 43); tembok(s * 60, -18.5, .6, 23); } } else tembok(60, 34.7, .6, 30.6);
   // bangunan
-  const shop = (x, z, w, d, h, o) => {
+  const pintuDepan = [], shop = (x, z, w, d, h, o) => { pintuDepan.push(P(x, z + (z > 0 ? -1 : 1) * (d / 2 + .7)));
     const ry = z > 0 ? Math.PI : 0; k.at(x, z, ry); gl.at(x, z, ry); wall(x, z, w, d, h); places.push({ ...P(x, z), w, d, sisi: z > 0 ? 1 : -1, col: o.wall, name: o.name.toLowerCase().replace(/(^|\s)\S/g, c => c.toUpperCase()) });
     if (NY) { aset('t' + noToko++, x, z, ry); const y = h * .5 + 1.9, l = Math.min(w - .6, 7); k.add(box(l + .16, 1.66, .1), '#444', 0, y, d / 2 + .1); if (bisa(x, z)) gl.add(box(.7, .05, .16), '#ffe2b0', 0, 2.36, d / 2 - .8); const f = ry ? -1 : 1; put(sign(o.name, o.sub, l, 1.5, o.bg, o.fg, o.fg2), x, y, z + f * (d / 2 + .16), ry); return; }
     if (o.name === 'SHOWROOM RODA EMAS') { // tampilan ringan: etalase terbuka, sama seperti aset Blender
@@ -73,7 +73,7 @@ export function buildWorld(akar, M, motorM, mobilM) {
   const stalls = [];
   const lapak = (x, z, ry) => {
     const [a, b] = pick(terpal), d = pick(dag); k.at(x, z, ry); wall(x, z, ry % Math.PI ? 2.2 : 3.6, ry % Math.PI ? 3.6 : 2.2, 1);
-    if (NY) aset('lapak' + (rnd() * 4 | 0), x, z, ry); else {
+    if (NY) put(NY.lapak(rnd() * 4 | 0), x, 0, z, ry); else {
     for (const i of [-1.7, 1.7]) for (const j of [-1, 1]) k.add(cyl(.05, .05, 2.6, 5), '#8b6a42', i, 1.3, j);
     for (let i = 0; i < 6; i++) k.add(box(.68, .05, 3.3), i % 2 ? b : a, -1.7 + i * .68, 2.62 + Math.sin(i * 2) * .04, .1, .16);
     k.add(box(3.5, .85, 1.3), '#a87b4c', 0, .43, .25); k.add(box(3.6, .06, 1.5), '#c79a63', 0, .88, .25);
@@ -111,9 +111,10 @@ export function buildWorld(akar, M, motorM, mobilM) {
   gl.at(42, 33).add(cyl(.05, .32, .8, 6), '#ff8a1f', 0, .7, 0); k.at(42, 33).add(cyl(.45, .38, .6, 9), '#3b3b3b', 0, .3, 0); lampu(42, 2.2, 33); wall(42, 33, .9, .9, .7);
   const dus = (x, z, a, s) => NY ? (ben('dus', x, z, a, 1.9), ben('dus', x + .05, z, a + .4, 1.4, .63)) : k.model(M.box, x, z, a, s);
   // pohon
+  const tanaman = [], tumbuh = (n, x, z, b, s) => { if (x > 500) return put(NY.hijau.tunggal(n, b, s), x, 0, z); const p = P(x, z); tanaman.push([n, p.x, p.z, b, s]); }; // pulau punya wadah sendiri
   const lega = (x, z, r = .8) => { const p = P(x, z); return !rects.some(b => didalam(b, p.x, p.z, r)) && dekat(p.x, p.z).d > 8; };
-  const pisang = (x, z) => { if (x < 500 && !lega(x, z)) return; if (NY) { aset('pisang', x, z, x * 1.7 + z, .95 + rnd() * .25); wall(x, z, .4, .4, 2.4); return; } k.at(x, z).add(cyl(.13, .2, 2.3, 7), '#93a65a', 0, 1.15, 0); for (let i = 0; i < 7; i++) { const a = i * .9; k.add(box(.5, .05, 1.7), i % 2 ? '#4f9a3a' : '#6cb545', Math.sin(a) * .75, 2.55 - (i % 3) * .1, Math.cos(a) * .75, .35, a); } wall(x, z, .4, .4, 2.4); };
-  const kelapa = (x, z) => { if (x < 500 && !lega(x, z)) return; if (NY) { aset('kelapa', x, z, x * 1.3 + z, .95 + rnd() * .2); wall(x, z, .5, .5, 6); return; } for (let i = 0; i < 6; i++) k.at(x, z).add(cyl(.13, .17, 1.15, 6), i % 2 ? '#8a6f4d' : '#9c8059', i * i * .035, .55 + i * 1.08, 0, 0, 0, -.06 * i); for (let i = 0; i < 9; i++) { const a = i * .7; k.add(box(.42, .05, 1.5), '#4c8f35', .9 + Math.sin(a) * .8, 6.6, Math.cos(a) * .8, -.12, a); k.add(box(.32, .05, 1.4), '#3f7d2d', .9 + Math.sin(a) * 2, 6.2, Math.cos(a) * 2, .65, a); } for (const a of [0, 2, 4]) k.add(ball(.2), '#8b9a3a', .9 + Math.sin(a) * .25, 6.3, Math.cos(a) * .25); wall(x, z, .5, .5, 6); };
+  const pisang = (x, z) => { if (x < 500 && !lega(x, z)) return; if (NY) { tumbuh('pisang', x, z, x * 17 + z * 3, 1 + rnd() * .3); wall(x, z, .4, .4, 2.4); return; } k.at(x, z).add(cyl(.13, .2, 2.3, 7), '#93a65a', 0, 1.15, 0); for (let i = 0; i < 7; i++) { const a = i * .9; k.add(box(.5, .05, 1.7), i % 2 ? '#4f9a3a' : '#6cb545', Math.sin(a) * .75, 2.55 - (i % 3) * .1, Math.cos(a) * .75, .35, a); } wall(x, z, .4, .4, 2.4); };
+  const kelapa = (x, z) => { if (x < 500 && !lega(x, z)) return; if (NY) { tumbuh('kelapa', x, z, x * 13 + z * 5, .95 + rnd() * .2); wall(x, z, .5, .5, 6); return; } for (let i = 0; i < 6; i++) k.at(x, z).add(cyl(.13, .17, 1.15, 6), i % 2 ? '#8a6f4d' : '#9c8059', i * i * .035, .55 + i * 1.08, 0, 0, 0, -.06 * i); for (let i = 0; i < 9; i++) { const a = i * .7; k.add(box(.42, .05, 1.5), '#4c8f35', .9 + Math.sin(a) * .8, 6.6, Math.cos(a) * .8, -.12, a); k.add(box(.32, .05, 1.4), '#3f7d2d', .9 + Math.sin(a) * 2, 6.2, Math.cos(a) * 2, .65, a); } for (const a of [0, 2, 4]) k.add(ball(.2), '#8b9a3a', .9 + Math.sin(a) * .25, 6.3, Math.cos(a) * .25); wall(x, z, .5, .5, 6); };
   for (const p of [[-46, 30], [-57, 24], [-14, 46], [-16, 31], [24, 46], [56, 24], [-55, -10], [-22, -24], [30, -24]]) pisang(...p);
   for (const p of [[-45, 46.5], [-17, 24], [27, 22.5], [57, 46], [-57, -26], [2, -24], [57, -24], [-23, 47]]) kelapa(...p);
   // sampah untuk dipulung
@@ -192,6 +193,7 @@ export function buildWorld(akar, M, motorM, mobilM) {
   trash.push(...[[75, 26.5], [109, 22], [137, -24], [89, -22], [146, 21.5]].map(([x, z]) => { const m = trash[0].m.clone(), p = P(x, z); m.position.set(p.x, 0, p.z); scene.add(m); return { x: p.x, z: p.z, m, back: 0 }; })); tutup();
   if (NY) hias(ben);
   tutup();
+  if (NY) NY.hijau.tanam({ tanaman, scene, P, dekat, jalur, L: T0.L, rects, didalam, wall, jauhi: [...trash, ...stalls.map(s => ({ x: s.x, z: s.z })), ...Object.values(RUANG).map(r => P(...r.luar)), ...jauhi.map(p => P(...p)), ...pintuDepan] });
   // kapal dan pulau
   ke('kapal');   k.at(1604, 0); k.add(box(330, .1, 330), '#2f7fa0', 0, -1.6, 0); if (NY) aset('kapal', 1604, 0); else { k.add(box(19, 1.8, 9), '#d7261e', 0, -1, 0); k.add(cyl(0, 4.5, 6, 4), '#d7261e', 12.4, -1, 0, 0, 0, -Math.PI / 2, .28, 1, 1); k.add(box(19, .14, 9), '#a87b4c', 0, -.07, 0); for (let i = -9; i < 9.5; i += 1) k.add(box(.05, .02, 9), '#7f5a35', i, .01, 0); for (const s of [-1, 1]) { k.add(box(19, .08, .1), '#fff', 0, 1, s * 4.4); k.add(box(19, .08, .1), '#fff', 0, .55, s * 4.4); for (let i = -9; i <= 9; i += 1.5) k.add(box(.08, 1, .08), '#fff', i, .5, s * 4.4); } k.add(box(5, 2.8, 5), '#f0f0ea', -5, 1.4, 0); k.add(box(5.1, .8, 4.4), '#20303c', -5, 1.9, 0); k.add(box(5.6, .2, 5.6), '#1667b7', -5, 2.9, 0); k.add(cyl(.5, .6, 2.6, 10), '#ffd21f', -5.6, 4.2, 0); } wall(1599, 0, 5, 5, 3); for (const [x, z] of [[4, -2.6], [5.1, -2.4], [6.6, 2.7]]) { dus(1604 + x, z, x, 1.6); wall(1604 + x, z, .9, .9, .9); } lampu(1604, 4, 0); tutup(); ke('pulau');
   k.at(1018, 0); k.add(box(330, .1, 330), '#3f9fbf', 0, -.35, 0); k.add(cyl(22, 25, .5, 26), '#e8cf93', 0, -.25, 0, 0, 0, 0, 1, 1, .78); k.add(cyl(12, 14, .3, 18), '#8fae52', -3, -.08, -3, 0, 0, 0, 1, 1, .7); k.add(box(3.4, .2, 16), '#8a6a45', 10, .02, 16); for (const [x, z] of [[1006, -9], [1012, -11], [1026, -9], [1031, -4], [1005, 5], [1022, -11.5]]) kelapa(x, z); for (const [x, z] of [[1016, -10], [1029, 3]]) pisang(x, z);
