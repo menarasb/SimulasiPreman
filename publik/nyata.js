@@ -1,6 +1,6 @@
 // Tampilan realistis: bahan bersama (susunan tekstur), aset buatan Blender, langit, dan cahaya. Tampilan ringan tidak memuat berkas ini.
-import * as T from './three.module.min.js?v=51c59c2d67';
-import { muatOrang } from './orang.js?v=51c59c2d67';
+import * as T from './three.module.min.js?v=4293696746';
+import { muatOrang } from './orang.js?v=4293696746';
 const LAP = ['polos', 'tembok', 'semen', 'kayu', 'genteng', 'seng', 'aspal', 'paving', 'tanah', 'rumput', 'kain', 'logam', 'air', 'kaca', 'cat', 'krom', 'rambut'];
 const LIN = Uint16Array.from({ length: 256 }, (_, i) => { const v = i / 255; return Math.round((v < .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4) * 65535); });
 const VER = new URL(import.meta.url).search; // nomor versi dari rakit.mjs, supaya tekstur lama di simpanan browser tidak terpakai

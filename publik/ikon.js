@@ -22,6 +22,7 @@ export const BRG = {
   jaket: b(f('#6b3d1e', 'M16 7h16l10 8-4 9-4-2v19H14V22l-4 2-4-9z') + g('#ffd21f', 'M24 10v30', 2)), ban: b(f('#26282d', 'M13 7l5 3h12l5-3 3 34H10z') + g('#8d8a80', 'M12 19h24M11 26h26M11 33h26', 2)), besi: b(f('#aeb4b8', 'M13 7l5 5h12l5-5 3 20-14 15L10 27z') + g('#5c665f', 'M24 13v26M13 24h22', 2)), kapal: b(f('#0f7f86', 'M13 7l5 5h12l5-5 3 20-14 15L10 27z') + g('#ffd21f', 'M12 22c6 5 18 5 24 0', 3))
 };
 Object.assign(APP, {
+  Garasi: ['#0f7f86', garis(p('M3 20V9l9-5 9 5v11M7 20v-6l1.500-3h7L17 14v6M7 15.500h10'))],
   Harian: ['#b91c5c', garis(p('M4 6h16v14H4zM4 10.5h16M8 3.5v4M16 3.5v4M8.5 15l2.3 2.3 4.7-4.3'))], Lelang: ['#7a3b1e', garis(p('M13 4l6 6M10 7l6 6M11.5 5.5l6 6M13 10L4.5 18.5M12 21h8'))],
   Sayembara: ['#4c1d95', garis('<circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.4"/>' + p('M12 2.5v4M12 17.5v4M2.5 12h4M17.5 12h4'))]
 });

@@ -1,5 +1,5 @@
 // Alat bantu bentuk low-poly: banyak bentuk kecil digabung jadi satu mesh berwarna.
-import * as T from './three.module.min.js?v=51c59c2d67';
+import * as T from './three.module.min.js?v=4293696746';
 export let solid = new T.MeshLambertMaterial({ vertexColors: true }), NY = null;
 export const pakaiNyata = n => { NY = n; solid = n.bahan; n.kabut(glow); }; // dipanggil sekali sebelum kota dibangun
 export const papan = map => NY ? NY.kabut(new T.MeshStandardMaterial({ map, roughness: .55 })) : new T.MeshLambertMaterial({ map });

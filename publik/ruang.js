@@ -1,7 +1,7 @@
 // Ruang dalam: satu ruangan untuk tiap gedung yang ada penjaganya.
 // Titik nol di tengah ruangan, pintu di sisi +z, meja penjaga di sisi -z.
-import * as T from './three.module.min.js?v=51c59c2d67';
-import { box, cyl, ball } from './kit.js?v=51c59c2d67';
+import * as T from './three.module.min.js?v=4293696746';
+import { box, cyl, ball } from './kit.js?v=4293696746';
 
 // kunci: [nama gedung, x, z, dalamnya gedung, x ruangan, setengah lebar, setengah panjang]
 const D = {
@@ -10,13 +10,14 @@ const D = {
   karta: ['Besi Tua Karta', 110, -14, 10, 5.2, 4.4], bursa: ['Bursa Rawabesi', 124, -14, 10, 5.8, 4.8], mul: ['Makelar Mulyono', 139, -14, 10, 5.2, 4.4], lusi: ['Klub Domino', 70, 13.5, 10, 5.6, 4.8], rimba: ['Balai Geng', 86, 13.5, 10, 5.6, 4.8],
   skin: ['Distro Necis', -50.5, -14, 9, 5.6, 4.8],
   motor: ['Bengkel Knalpot', 102, 13.5, 10, 5.8, 4.6], barnas: ['Loket Kapal', 124, 13.5, 10, 5.4, 4.6],
-  museum: ['Museum Rawabesi', -53, 38, 9, 6.4, 5.4], warnet: ['Warnet Rawabesi', 29.5, -15, 9, 5.2, 4.6]
+  museum: ['Museum Rawabesi', -53, 38, 9, 6.4, 5.4], warnet: ['Warnet Rawabesi', 29.5, -15, 9, 5.2, 4.6],
+  mobil: ['Showroom Roda Emas', 17.3, -14.5, 10, 7.3, 6]
 };
 export const RUANG = Object.fromEntries(Object.entries(D).map(([id, [n, x, z, d, w, p]], i) => {
   const s = z > 0 ? 1 : -1, X = 1210 + i * 15, muka = z - s * d / 2; // muka: dinding depan gedung
   return [id, { id, n, x, z, X, w, p, luar: [x, muka - s * 1.25], hadap: s > 0 ? Math.PI : 0, masuk: [X, p - 1], keluar: [X, p - .2], npc: [X, -p + .9] }];
 }));
-Object.assign(RUANG.jago, { npc: [RUANG.jago.X + 2.4, -1.6] }); Object.assign(RUANG.kos, { npc: [RUANG.kos.X - 1.2, -RUANG.kos.p + .85] }); Object.assign(RUANG.karao, { npc: [RUANG.karao.X, -1.5] }); Object.assign(RUANG.rimba, { npc: [RUANG.rimba.X, -RUANG.rimba.p + 1.7] }); Object.assign(RUANG.motor, { npc: [RUANG.motor.X + 2.6, -RUANG.motor.p + .9] });
+Object.assign(RUANG.jago, { npc: [RUANG.jago.X + 2.4, -1.6] }); Object.assign(RUANG.kos, { npc: [RUANG.kos.X - 1.2, -RUANG.kos.p + .85] }); Object.assign(RUANG.karao, { npc: [RUANG.karao.X, -1.5] }); Object.assign(RUANG.rimba, { npc: [RUANG.rimba.X, -RUANG.rimba.p + 1.7] }); Object.assign(RUANG.mobil, { npc: [RUANG.mobil.X, -RUANG.mobil.p + 1] }); Object.assign(RUANG.motor, { npc: [RUANG.motor.X + 2.6, -RUANG.motor.p + .9] });
 // klinik dan pos polisi memakai bangsal dan sel yang sudah ada
 RUANG.rs = { id: 'rs', n: 'Klinik Rawabesi', x: 33, z: 13.5, luar: [33, 7.25], hadap: Math.PI, masuk: [642, 5], keluar: [642, 5.9] };
 RUANG.sel = { id: 'sel', n: 'Pos Polisi', x: 50, z: 13.5, luar: [50, 7.25], hadap: Math.PI, masuk: [598.6, 4.2], keluar: [597.2, 4.6], yaw: Math.PI / 2 };
@@ -100,11 +101,19 @@ museum: ['#e9dfc6', '#6d4a36', (o, k, g, b, w, p) => {
     for (let i = 0; i < 4; i++) { bilik(-1, -2 + i * 1.35, i); bilik(1, -2 + i * 1.35, i + 2); }
     o.layar('u', -2.6, 2.1, 1.8, 1.1, '#17405a'); o.layar('u', 2.6, 2.1, 1.8, 1.1, '#40175a'); k.add(box(.9, 1.7, .6), C.hitam, 0, .85, -p + .45); for (let i = 0; i < 7; i++) g.add(box(.05, .03, .02), i % 3 ? '#7bd13a' : '#ff6b5e', -.3 + (i % 4) * .18, .5 + (i >> 2) * .5, -p + .76); b(0, -p + .45, .9, .6);
     for (let i = 0; i < 6; i++) k.add(cyl(.015, .015, 1.3, 4), ['#1667b7', '#ffd21f', '#d7261e'][i % 3], -1.6 + i * .64, 3, -p + .14, 0, 0, 1.2 - i * .1); for (const s of [-1, 1]) g.add(box(.05, .06, 7.4), s > 0 ? '#5fe0ff' : '#d58cff', s * (w - .05), 2.75, .4);
-    k.add(box(.7, 1.6, .6), '#1667b7', 3.2, .8, p - .5); g.add(box(.5, 1, .02), '#dff3ff', 3.2, .95, p - .81); b(3.2, p - .5, .7, .6); o.karpet(0, .9, 2.2, 4.4, '#22303f', '#2f4358'); o.gantung(0, 1, '#bfe8ff', 2.9); }]
+    k.add(box(.7, 1.6, .6), '#1667b7', 3.2, .8, p - .5); g.add(box(.5, 1, .02), '#dff3ff', 3.2, .95, p - .81); b(3.2, p - .5, .7, .6); o.karpet(0, .9, 2.2, 4.4, '#22303f', '#2f4358'); o.gantung(0, 1, '#bfe8ff', 2.9); }],
+  mobil: ['#e4e2da', '#b9bcbd', (o, k, g, b, w, p, motor, mobil) => { // lantai pamer: tiga mobil di atas panggung bundar
+    const pamer = (x, z, a, n, c, r = 2.35) => { k.add(cyl(r, r + .06, .14, 36), '#2b2e33', x, .07, z); g.add(cyl(r + .05, r + .05, .03, 36), '#ffd98a', x, .035, z); k.add(cyl(r - .06, r - .06, .02, 36), '#d8d6cf', x, .15, z); mobil(x, z, a, n, c, .16); b(x, z, 3.5, 3.5); };
+    pamer(-4.75, -1.1, .62, 'kilat', '#d9a51f'); pamer(4.75, -1.1, -.62, 'cakar', '#a3221c'); pamer(-4.75, 3.5, 2.2, 'sedan', '#8d969d', 2.3);
+    k.add(box(2.6, .78, .8), C.tua, 0, .39, -p + 2); k.add(box(2.8, .06, .95), C.putih, 0, .81, -p + 2); b(0, -p + 2, 2.8, .95); k.add(box(.5, .34, .04), C.hitam, .75, 1.05, -p + 1.95); k.add(box(.16, .04, .16), C.hitam, .75, .86, -p + 1.95); k.add(box(.34, .02, .24), '#fff', -.35, .85, -p + 2.1); k.add(box(.5, .02, .34), C.merah, -.9, .85, -p + 2);
+    for (const s of [-.65, .65]) { k.add(box(.5, .08, .5), C.merah, s, .46, -p + 3.05); k.add(box(.5, .5, .07), C.merah, s, .75, -p + 3.3, -.12); k.add(cyl(.03, .03, .44, 6), C.besi, s, .22, -p + 3.05); b(s, -p + 3.05, .5, .55); }
+    o.karpet(0, 1.9, 1.9, 6.6, '#7a1f1a', '#a3322b'); g.add(box(4.2, .12, .04), '#ffd98a', 0, 2.75, -p + .06); k.add(box(4, .62, .05), C.hitam, 0, 2.3, -p + .06); for (let i = 0; i < 9; i++) g.add(box(.26, .26, .03), i % 2 ? '#ffd21f' : '#fff3c4', -1.6 + i * .4, 2.3, -p + .1, 0, 0, .785);
+    o.poster('k', -1.4, 1.75, 2.2, 1.1, C.merah, C.kuning); o.poster('n', -1.4, 1.75, 2.2, 1.1, C.biru, '#fff'); o.sofa(6.6, 3.9, 2.2, -1, '#3a3d44'); k.add(cyl(.42, .42, .05, 18), C.putih, 5.2, .42, 3.9); k.add(cyl(.04, .2, .4, 8), C.besi, 5.2, .2, 3.9); b(5.2, 3.9, .8, .8); o.pot(6.7, 5.4); o.pot(1.9, -p + .6); o.pot(-1.9, -p + .6);
+    for (const x of [-4.75, 0, 4.75]) for (const z of [-2.4, 1.2]) { k.add(box(1.7, .05, .12), C.hitam, x, 3.12, z); g.add(box(1.6, .03, .09), '#fff6dc', x, 3.08, z); } }]
 };
 const i4 = (x, s) => (x < 0) === (s > 0) ? C.merah : C.kuning;
 // Membangun semua ruangan. grup(id) memberi wadah yang hanya terlihat di ruangan itu, wall mendaftarkan tabrakan.
-export function bangunRuang({ Kit, solid, glow, wall, lampu, motor, grup }) {
+export function bangunRuang({ Kit, solid, glow, wall, lampu, motor, mobil, grup }) {
   for (const r of Object.values(RUANG)) {
     if (!r.X) continue; const { X, w, p } = r, [dinding, lantai, isi] = ISI[r.id], G = grup(r.id), k = new Kit(), g = new Kit(); k.at(X, 0); g.at(X, 0);
     // dinding satu sisi: dari luar tembus pandang, jadi kamera tidak pernah terhalang
@@ -113,7 +122,7 @@ export function bangunRuang({ Kit, solid, glow, wall, lampu, motor, grup }) {
     for (const [l, x, z, ry] of [[2 * w, 0, -p, 0], [2 * w, 0, p, Math.PI], [2 * p, -w, 0, Math.PI / 2], [2 * p, w, 0, -Math.PI / 2]]) { muka(l, x, z, ry, .8, 2.6, dinding); muka(l, x, z, ry, 0, .8, gelap); }
     // pintu keluar
     k.add(new T.PlaneGeometry(1.7, 2.4), '#3b2a1e', 0, 1.2, p - .02, 0, Math.PI); g.add(new T.PlaneGeometry(1.35, 2.15), '#cfe9ff', 0, 1.08, p - .04, 0, Math.PI); g.add(new T.PlaneGeometry(1.1, .3), '#0fae5a', 0, 2.65, p - .04, 0, Math.PI); k.add(box(1.5, .03, .8), '#3d7a4a', 0, .015, p - .6);
-    isi(perabot(k, g, (x, z, a, d) => wall(X + x, z, a, d, 1.3), w, p), k, g, (x, z, a, d) => wall(X + x, z, a, d, 1.3), w, p, (x, z, a, c) => { const m = motor(c); m.position.set(X + x, 0, z); m.rotation.y = a; G.add(m); });
+    isi(perabot(k, g, (x, z, a, d) => wall(X + x, z, a, d, 1.3), w, p), k, g, (x, z, a, d) => wall(X + x, z, a, d, 1.3), w, p, (x, z, a, c) => { const m = motor(c); m.position.set(X + x, 0, z); m.rotation.y = a; G.add(m); }, (x, z, a, n, c, y = 0) => { const m = mobil(n, c, false); m.position.set(X + x, y, z); m.rotation.y = a; G.add(m); });
     G.add(k.mesh(solid)); if (g.p.length) G.add(g.mesh(glow)); lampu(X, 2.9, 0); lampu(X, 2.6, -p + 2.6); lampu(X - w * .6, 2.6, p * .5); lampu(X + w * .6, 2.6, p * .5);
   }
 }

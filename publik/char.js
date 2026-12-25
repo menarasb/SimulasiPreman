@@ -1,6 +1,6 @@
 // Karakter low-poly bersendi dan animasinya. Arah depan = +z.
-import * as T from './three.module.min.js?v=51c59c2d67';
-import { Kit, box, cyl, ball, NY } from './kit.js?v=51c59c2d67';
+import * as T from './three.module.min.js?v=4293696746';
+import { Kit, box, cyl, ball, NY } from './kit.js?v=4293696746';
 const part = f => { const k = new Kit(); f(k); return k.mesh(); };
 export const SKIN = ['#8d5a3b', '#a56b45', '#b97d55', '#7a4a30'];
 export function makeChar(o = {}) {
@@ -138,10 +138,10 @@ export function animate(c, dt) {
   else if (a === 'wind') { bend(5, .75); bend(6, -1.8); bend(1, .05, -.6); P.y -= .04; k = .8; }
   else if (a === 'windk') { bend(1, -.12, -.45); bend(3, -.9, 0, -.5); bend(4, -1.2); bend(9, .55); bend(10, .9); P.z -= .08; P.y -= .05; k = .8; }
   else if (a === 'grab') { bend(5, -1.3); bend(6, -.25); bend(1, .25); }
-  else if (a === 'ride') { sample('diam', 0, true); P.set(0, -.06, -.28); bend(1, .28); bend(2, -.2); bend(3, -.95, 0, .12); bend(4, -.35); bend(5, -.95, 0, -.12); bend(6, -.35); bend(7, -1.25, 0, .16); bend(8, 1.35); bend(9, -1.25, 0, -.16); bend(10, 1.35); }
+  else if (a === 'ride' || a === 'setir') { sample('diam', 0, true); P.set(0, -.06, -.28); bend(1, .28); bend(2, -.2); bend(3, -.95, 0, .12); bend(4, -.35); bend(5, -.95, 0, -.12); bend(6, -.35); bend(7, -1.25, 0, .16); bend(8, 1.35); bend(9, -1.25, 0, -.16); bend(10, 1.35); }
   else if (a === 'wave') { bend(5, -2.7, 0, .2 + Math.sin(c.at * 9) * .3); bend(6, -.4); }
   else if (a === 'push') { const d = .5 + .5 * Math.sin(c.at * 6); for (let i = 1; i < 11; i++) Q[i].identity(); bend(0, 1.42); P.set(0, .1 + d * .16, -.8); bend(3, -1.5 + (1 - d) * .9); bend(4, -(1 - d) * 1.5); bend(5, -1.5 + (1 - d) * .9); bend(6, -(1 - d) * 1.5); bend(2, -.6); }
-  const lepas = a === 'ko' || a === 'dodge' || a === 'push' || a === 'ride' || a === 'sit' || a === 'pick';
+  const lepas = a === 'ko' || a === 'dodge' || a === 'push' || a === 'ride' || a === 'setir' || a === 'sit' || a === 'pick';
   if (c.kulit && !(a === 'ko' || a === 'dodge' || a === 'push')) for (const i of KAKI) rapat(Q[i], a === 'ride' ? 1 : c.guard ? .7 : .45); // tubuh realistis berdiri lebih rapat
   if (!lepas) {
     if (Math.abs(m.th) > .03 && !serang?.kaki) { const h = m.th * .4; k1.setFromAxisAngle(Y0, h); Q[0].premultiply(k1); Q[1].premultiply(k1.invert()); k1.setFromAxisAngle(Y0, m.th - h); k2.copy(k1).invert(); for (const i of KAKI) Q[i].premultiply(k1).multiply(k2); }
