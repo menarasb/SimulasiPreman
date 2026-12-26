@@ -53,9 +53,18 @@ export function pasangBot({ q, kawan, buatSandi, tulis, ambil, urusTeman, obrol,
   // ---------- gerak: tiap kegiatan adalah generator, dilanjutkan tiap ketukan dengan lama waktunya ----------
   function* diam(b, t, a = '') { b.act = a; b.v = 0; while (t > 0) t -= yield; b.act = ''; }
   function* ke(b, x, z, v = b.lari, dekat = .5) { for (let mc = 0; ;) { const dt = yield, dx = x - b.x, dz = z - b.z, d = Math.hypot(dx, dz); if (d < dekat || (mc += dt) > 40) { b.v = 0; return; } const l = Math.min(d, v * dt); b.x += dx / d * l; b.z += dz / d * l; b.r = Math.atan2(dx, dz); b.v = v; } }
+  // menyusuri beberapa titik tanpa berhenti di tiap belokan; hasilnya sisa jarak yang belum terpakai
+  function* lintas(b, titik, v, dekat, sisa = 0) {
+    for (let i = 0, mc = 0; i < titik.length;) {
+      let l = sisa; sisa = 0; if (!l) { const dt = yield; mc += dt; l = v * dt; }
+      while (i < titik.length && l > 1e-6) { const dx = titik[i][0] - b.x, dz = titik[i][1] - b.z, d = Math.hypot(dx, dz); if (d < dekat || mc > 40) { i++; mc = 0; continue; } const s = Math.min(d, l); b.x += dx / d * s; b.z += dz / d * s; b.r = Math.atan2(dx, dz); l -= s; }
+      b.v = v; if (i >= titik.length) return l;
+    }
+    return sisa;
+  }
   function* jalan(b, x, z) {
     if (b.area !== 'kota') yield* keluar(b); const S = b.S, jauh = jarak(b.x, b.z, x, z), naik = jauh > 45 && (S.motor || S.mbl) ? S.mbl && R() < .5 ? 'mobil' : S.motor ? 'motor' : 'mobil' : ''; let v = antara(3.4, 4.9);
-    if (naik) { b.kend = naik; v = Math.min(9, naik === 'mobil' ? 9 : I.MOTOR[S.motor].v * .75); } b.dorong = antara(-.5, .5); const r = rute(simpul(b.x, b.z), simpul(x, z)); for (const i of r) yield* ke(b, T[i][0] + b.dorong, T[i][1] + b.dorong * .6, v, naik ? 1.4 : .7); b.kend = ''; yield* ke(b, x, z, Math.min(v, 4.4));
+    if (naik) { b.kend = naik; v = Math.min(9, naik === 'mobil' ? 9 : I.MOTOR[S.motor].v * .75); } b.dorong = antara(-.5, .5); const r = rute(simpul(b.x, b.z), simpul(x, z)); const sisa = yield* lintas(b, r.map(i => [T[i][0] + b.dorong, T[i][1] + b.dorong * .6]), v, naik ? 1.4 : .7); b.kend = ''; const w = Math.min(v, 4.4); yield* lintas(b, [[x, z]], w, .5, sisa * w / v); b.v = 0;
   }
   const pribadi = b => b.S.rumah > 3 ? 'gedong' : b.S.rumah > 1 ? 'rumah' : 'kamar';
   function* masuk(b, id) { if (b.area === id) return; const r = RU[id]; if (id === 'kamar') { yield* masuk(b, 'kos'); } else yield* jalan(b, ...r.luar); b.area = id; [b.x, b.z] = r.masuk; const p = antara(-1, 1); yield* ke(b, r.npc[0] + p, Math.min(r.masuk[1], r.npc[1] + 2.4), 3); b.r = Math.PI; }
@@ -200,13 +209,13 @@ export function pasangBot({ q, kawan, buatSandi, tulis, ambil, urusTeman, obrol,
   }
   function siar(b) { const S = b.S, mb = b.kend === 'mobil' && S.mbl; kirimGerak(b.c, { on: 1, bt: 1, u: b.a.uid, n: b.a.nama, x: +b.x.toFixed(2), z: +b.z.toFixed(2), r: +b.r.toFixed(2), gi: S.geng?.id || '', rc: b.rc && { ...b.rc }, v: +b.v.toFixed(1), a: b.kend ? b.kend === 'mobil' ? 'setir' : 'ride' : b.act, ar: RU[b.area]?.pribadi ? b.area + '-' + b.a.uid : b.area, l: S.lvl, h: +jepit(S.hp / maxHp(S), 0, 1).toFixed(2), s: S.shirt, sk: I.sandi(S.gaya), g: b.lawan ? 1 : 0, w: S.senjata, gg: S.geng?.n || '', hit: b.hit, ko: b.ko, say: b.say, sn: b.sn, mb: mb ? `${mb}.${S.mobil[mb]?.w || 0}` : '' }); }
   const simpan = b => { const S = b.S, d = { ...S, x: b.area === 'kota' ? b.x : 46, z: b.area === 'kota' ? b.z : -6.3, area: 'kota', t: Date.now() }; for (const k in d.cd) if (k.length > 6 && Date.now() - d.cd[k] > 3 * HARI) delete d.cd[k]; q('INSERT INTO simpanan VALUES(?,?,?) ON CONFLICT(akun) DO UPDATE SET isi=excluded.isi, waktu=excluded.waktu').run(b.a.id, JSON.stringify(d), Date.now()); };
-  const CEPAT = +process.env.BOT_CEPAT || 1, KETUK = 125; let ke2 = 0, lalu = Date.now(); // BOT_CEPAT hanya untuk uji: waktu bot dipercepat
+  const CEPAT = +process.env.BOT_CEPAT || 1, KETUK = 100; let ke2 = 0, lalu = Date.now(); // BOT_CEPAT hanya untuk uji: waktu bot dipercepat
   function ketuk() {
     const w = Date.now(), dt = Math.min(1, (w - lalu) / 1000); lalu = w; ke2++; const ramai = pemain().length > 0; for (const b of B) try {
       cekPukulan(b); b.sisa += dt; if (ke2 % 2 !== b.urut % 2 && !b.lawan && CEPAT === 1) continue; const s = b.sisa; b.sisa = 0; for (let i = 0; i < CEPAT; i++) maju(b, s); if (ramai || CEPAT > 1) siar(b);
       if (w > b.sosT) { b.sosT = w + antara(2e4, 4e4) / CEPAT; const k = Object.keys(SOSIAL)[b.sosI++ % Object.keys(SOSIAL).length]; SOSIAL[k](b); } if (w > b.simT) { b.simT = w + 6e4; simpan(b); }
     } catch (e) { console.error('bot', b.a.nama, b.nama, e); hitung('salah'); b.gen = b.lawan = b.tarung = b.rc = b.perang = null; if (!RU[b.area]) b.area = 'kota'; b.jeda = 5; }
-    if (ke2 % 8 === 0) try { urusLomba(); for (let i = nanti.length; i--;) if (w > nanti[i][0]) { const [, b, r, x] = nanti.splice(i, 1)[0]; bicara(b, r, x); } if (ramai && w > chatT) { chatT = w + antara(6, 14) * 6e4; bicara(acak(B), 'umum', acak(OBROLAN)); } } catch (e) { console.error('bot', e); } if (ke2 % 40 === 0) try { urusWilayah(); } catch (e) { console.error('bot wilayah', e); }
+    if (ke2 % 10 === 0) try { urusLomba(); for (let i = nanti.length; i--;) if (w > nanti[i][0]) { const [, b, r, x] = nanti.splice(i, 1)[0]; bicara(b, r, x); } if (ramai && w > chatT) { chatT = w + antara(6, 14) * 6e4; bicara(acak(B), 'umum', acak(OBROLAN)); } } catch (e) { console.error('bot', e); } if (ke2 % 50 === 0) try { urusWilayah(); } catch (e) { console.error('bot wilayah', e); }
   }
   async function siapkan() {
     for (const [i, o] of ORANG.entries()) {

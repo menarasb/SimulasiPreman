@@ -134,7 +134,7 @@ function obrol(a, m) {
 const kawan = new Map(), wss = new WebSocketServer({ noServer: true, maxPayload: 131072, perMessageDeflate: false }); let nomor = 0;
 const orangAsli = () => { let n = 0; for (const c of kawan.values()) if (!c.bot) n++; return n; };
 server.on('upgrade', (r, s, h) => { const tolak = k => { s.write(`HTTP/1.1 ${k} Ditolak\r\nConnection: close\r\n\r\n`); s.destroy(); }; if (r.url.split('?')[0] !== '/langsung') return tolak(404); const a = siapa(r); if (!a) return tolak(401); if (!asal(r)) return tolak(403); wss.handleUpgrade(r, s, h, ws => sambut(ws, a)); });
-const gerak = (c, o) => { for (const k of Object.keys(o).slice(0, 40)) { if (k.length > 6 || k === '__proto__') continue; const v = k === 'u' ? c.a.uid : k === 'n' ? c.a.nama : o[k]; if (JSON.stringify(v) === JSON.stringify(c.kini[k])) continue; if (k === 'ko') c.koT = Date.now(); c.kini[k] = v; (c.ubah ||= {})[k] = v; } };
+const gerak = (c, o) => { for (const k of Object.keys(o).slice(0, 40)) { if (k.length > 6 || k === '__proto__') continue; const v = k === 'u' ? c.a.uid : k === 'n' ? c.a.nama : o[k]; if (JSON.stringify(v) === JSON.stringify(c.kini[k])) continue; if (k === 'ko') c.koT = Date.now(); c.kini[k] = v; (c.ubah ||= {})[k] = v; if (k === 'x' || k === 'z' || k === 'r' || k === 'v') c.ubah.tg = c.kini.tg = Date.now(); } }; // tg: jam posisi terakhir, dipakai browser untuk menghaluskan gerak
 const kunciLapak = (a, i) => { const k = kunciDok.get(i), w = Date.now(); if (k && k.u !== a.uid && k.h > w || typeof i !== 'string' || !ambil('lapak', i)) return false; kunciDok.set(i, { u: a.uid, h: w + 5000 }); return true; };
 function sambut(ws, a) {
   for (const c of kawan.values()) if (c.a.id === a.id) { kawan.delete(c.id); siarkan({ t: 'pergi', id: c.id }); c.ws.close(4001); } if (orangAsli() >= MAKS) return ws.close(4002);
@@ -144,7 +144,7 @@ function sambut(ws, a) {
   ws.on('pong', () => { c.hidup = true; }); ws.on('error', () => { }); ws.on('close', () => { if (kawan.delete(c.id)) { siarkan({ t: 'pergi', id: c.id }); if (!sambungan(a.id)) kabariTeman(a.id); } });
   ws.on('message', b => {
     const w = Date.now(); c.jatah = Math.min(80, c.jatah + (w - c.t) * .04); c.t = w; if (--c.jatah < 0) return; let m; try { m = JSON.parse(b); } catch { return; } if (!m || typeof m !== 'object') return;
-    if (m.t === 'gerak') { if (!m.o || typeof m.o !== 'object' || b.length > 4096) return; delete m.o.bt; return gerak(c, m.o); }
+    if (m.t === 'gerak') { if (!m.o || typeof m.o !== 'object' || b.length > 4096) return; delete m.o.bt; delete m.o.tg; return gerak(c, m.o); }
     const balas = o => ws.send(JSON.stringify({ t: 'balas', n: m.n, ...o }));
     if (m.t === 'ikut') { if (!SENDIRI.has(m.k) && !BERSAMA.has(m.k)) return; c.ikut.add(m.k); return ws.send(JSON.stringify({ t: 'semua', k: m.k, d: q('SELECT id,isi FROM dok WHERE kol=? ORDER BY waktu DESC LIMIT 1000').all(m.k).map(d => [d.id, JSON.parse(d.isi)]) })); }
     try {

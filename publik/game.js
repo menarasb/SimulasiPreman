@@ -1,15 +1,16 @@
-import * as T from './three.module.min.js?v=324fe04cc1';
-import { buildWorld, collide, clear, didalam, rects, lamps, AREA } from './world.js?v=324fe04cc1';
-import { RUANG } from './ruang.js?v=324fe04cc1';
-import { makeChar, animate, goyang, PUKUL, play, setAnim, SKIN, pegang } from './char.js?v=324fe04cc1';
-import * as Peta from './peta.js?v=324fe04cc1';
-import { atur, P, U, T0, BENTUK, dekat, diLaut, jalur as jalurP, keS, keX } from './tata.js?v=324fe04cc1';
-import { pasang, maxMood as mm0, senjataMesh, motorMesh } from './sistem.js?v=324fe04cc1';
-import { mobilMesh, modelMobil } from './mobil.js?v=324fe04cc1';
-import { connect, openSave } from './net.js?v=324fe04cc1';
-import { pakaiNyata, NY } from './kit.js?v=324fe04cc1';
-import { realistis } from './tampilan.js?v=324fe04cc1';
-import { rupa, sandi, bacaSandi, SENJATA as DAFTAR, BARANG, TAS, HUNIAN } from './isi.js?v=324fe04cc1';
+import * as T from './three.module.min.js?v=9f6355836b';
+import { buildWorld, collide, clear, didalam, rects, lamps, AREA } from './world.js?v=9f6355836b';
+import { RUANG } from './ruang.js?v=9f6355836b';
+import { makeChar, animate, goyang, PUKUL, play, setAnim, SKIN, pegang } from './char.js?v=9f6355836b';
+import * as Peta from './peta.js?v=9f6355836b';
+import { atur, P, U, T0, BENTUK, dekat, diLaut, jalur as jalurP, keS, keX } from './tata.js?v=9f6355836b';
+import { pasang, maxMood as mm0, senjataMesh, motorMesh } from './sistem.js?v=9f6355836b';
+import { mobilMesh, modelMobil } from './mobil.js?v=9f6355836b';
+import { connect, openSave } from './net.js?v=9f6355836b';
+import { pakaiNyata, NY } from './kit.js?v=9f6355836b';
+import { realistis } from './tampilan.js?v=9f6355836b';
+import { jejak as rekaman, catat, letakkan } from './mulus.js?v=9f6355836b';
+import { rupa, sandi, bacaSandi, SENJATA as DAFTAR, BARANG, TAS, HUNIAN } from './isi.js?v=9f6355836b';
 {
 const $ = i => document.getElementById(i), R = Math.random, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), pick = a => a[R() * a.length | 0];
 const rp = n => 'Rp' + Math.round(n).toLocaleString('id-ID');
@@ -30,7 +31,7 @@ ren.shadowMap.enabled = true; ren.shadowMap.type = T.PCFSoftShadowMap; ren.toneM
 const scene = new T.Scene(), cam = new T.PerspectiveCamera(58, 1, .1, 170); scene.fog = new T.Fog('#f4c58d', 45, 135); scene.background = new T.Color();
 const hemi = new T.HemisphereLight('#fff', '#a8794a', 1.4), sun = new T.DirectionalLight('#fff', 2.6); scene.add(hemi, sun, sun.target);
 sun.castShadow = true; sun.shadow.mapSize.set(touch ? 1024 : 2048, touch ? 1024 : 2048); Object.assign(sun.shadow.camera, { left: -26, right: 26, top: 26, bottom: -26, far: 90 }); sun.shadow.bias = -.0006; sun.shadow.normalBias = .04;
-if (realistis()) try { const { muatNyata } = await import('./nyata.js?v=324fe04cc1'); pakaiNyata(await muatNyata(ren, scene, touch, v => { $('load').textContent = `Memuat kota realistis ${Math.round(v * 100)}%`; })); } catch (e) { console.warn('tampilan realistis gagal dimuat, memakai tampilan ringan', e); }
+if (realistis()) try { const { muatNyata } = await import('./nyata.js?v=9f6355836b'); pakaiNyata(await muatNyata(ren, scene, touch, v => { $('load').textContent = `Memuat kota realistis ${Math.round(v * 100)}%`; })); } catch (e) { console.warn('tampilan realistis gagal dimuat, memakai tampilan ringan', e); }
 if (NY) { sun.shadow.bias = -.00015; sun.shadow.normalBias = .012; } // bayangan menempel ke roda dan kaki
 const JAUHI = []; // tempat berdiri tokoh, jangan ditanami
 modelMobil(MODEL); atur(S.tata); const world = buildWorld(scene, MODEL, motorMesh, mobilMesh, JAUHI), lin = (x, z) => { const p = P(x, z); return [p.x, p.z]; }, pts = [0, 1, 2, 3].map(() => { const l = new T.PointLight('#ffc873', 0, 17, 1.6); scene.add(l); return l; });
@@ -68,7 +69,8 @@ gondrong.c.base = 'joget'; for (const p of all) if (p.kind === 'lapak') p.c.base
 const codet = person('codet', ...lin(42, 36.5), { shirt: '#151515', pants: '#5a2f3a', hat: 'ikat', scar: 1, mean: 1, kumis: 1, tato: 1, scale: 1.22 }, { name: 'CODET', color: '#ff6b5e', ry: Math.PI + P(42, 36.5).a, lvl: 6, max: 260, hp: 260, stat: { otot: 21, kebal: 19, gesit: 19, licin: 14 } }); codet.nm = 'Codet';
 let hansip = [];
 const me = { kind: 'aku', x: S.x, z: S.z, vx: 0, vz: 0, kx: 0, kz: 0, fx: NaN, fz: 0, ry: 0, c: null, cd: 0, combo: 0, comboT: 0, inv: 0, fight: null, fightT: 0, sayN: 0 };
-const peers = new Map();
+const peers = new Map(); let jamG = 0; // jam gambar: mengikuti jam browser tanpa ikut goyangannya
+const SANTAI = new Set(['pick', 'grab', 'wave', 'push', 'sit', 'ride', 'setir']); // sikap yang menunggu orangnya sampai di tempat
 const bersih = c => c.g.traverse(o => { if (o.isMesh) o.geometry.dispose(); o.skeleton?.dispose(); }), dress = () => { if (me.c) { scene.remove(me.c.g); bersih(me.c); } me.c = makeChar({ ...rupa(S.gaya, S.shirt), skin: SKIN[1] }); if (S.senjata) pegang(me.c, senjataMesh(S.senjata)); scene.add(me.c.g); }; dress();
 const bidik = new T.Mesh((() => { const a = []; for (let i = 0; i < 4; i++) a.push(...(g => [...Array(g.index.count)].map((_, j) => [g.attributes.position.getX(g.index.getX(j)), g.attributes.position.getY(g.index.getX(j)), 0]).flat())(new T.RingGeometry(.52, .6, 10, 1, i * Math.PI / 2, 1.05))); const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(a, 3)); return g; })(), new T.MeshBasicMaterial({ color: '#ffd21f', transparent: true, opacity: .85, depthWrite: false, side: T.DoubleSide })); bidik.rotation.x = -Math.PI / 2; bidik.visible = false; scene.add(bidik); // lingkaran di kaki lawan yang diincar
 const beacon = new T.Group(); { const m = new T.MeshBasicMaterial({ color: '#ffd21f', transparent: true, opacity: .16, side: T.DoubleSide, depthWrite: false }), a = new T.Mesh(new T.CylinderGeometry(.7, .7, 9, 16, 1, true), m), b = new T.Mesh(new T.ConeGeometry(.4, .7, 4), new T.MeshBasicMaterial({ color: '#ffd21f' })); a.position.y = 4.5; b.rotation.x = Math.PI; b.position.y = 3.2; b.name = 'cone'; beacon.add(a, b); scene.add(beacon); }
@@ -240,7 +242,7 @@ function push(f) { if (!net || !started) return; const u = U(me.x, me.z); net.se
 connect({
   count: (n, bot = 0) => { online = n; $('on').textContent = (n > 1 ? `${n} pemain` : bot ? 'Kamu' : 'Kamu sendirian') + (bot ? ` dan ${bot} bot` : n > 1 ? ' di sini' : ''); },
   leave: id => { const p = peers.get(id); if (p) { drop(p); peers.delete(id); if (me.fight === p) me.fight = null; } },
-  peer: s => { { const q = P(s.x, s.z); s.lx = s.x; s.lz = s.z; s.lr = s.ry; s.x = q.x; s.z = q.z; s.ry += q.a; } let p = peers.get(s.id); if (!p || p.name !== s.name || p.lvl !== s.lvl || p.shirt !== s.shirt || p.gaya !== s.gaya || p.w !== s.w || p.geng !== s.geng) { if (p) drop(p); p = person('peer', s.x, s.z, rupa(bacaSandi(s.gaya), s.shirt), { ...s, tx: s.x, tz: s.z, name: `${s.geng ? `[${s.geng}] ` : ''}${s.name} Lv ${s.lvl}`, color: '#8fd8ff' }); Object.assign(p, { name: s.name, max: 1, last: '' }); if (SENJATA.includes(s.w)) pegang(p.c, senjataMesh(s.w)); peers.set(s.id, p); } if (s.sayN > (p.sayN0 ?? s.sayN) && s.say) { float(s.x, 2.7, s.z, s.say, '#fff'); toast(`${s.name}: ${s.say}`); } p.sayN0 = s.sayN; if (Math.hypot(s.x - p.x, s.z - p.z) > 12) { p.x = s.x; p.z = s.z; } { const n = performance.now(), h = (n - (p.kapan || 0)) / 1000, dx = s.x - p.tx, dz = s.z - p.tz; if (dx || dz || !(s.sp > .1)) { const ok = h > .02 && h < .6 && Math.hypot(dx, dz) < 3 && s.sp > .1; p.vx = ok ? dx / h : 0; p.vz = ok ? dz / h : 0; p.kapan = n; p.umur = 0; } } Object.assign(p, { tx: s.x, tz: s.z, try: s.ry, sp: s.sp, area: s.area, hp: s.hp, lx: s.lx, lz: s.lz, lr: s.lr, uid: s.uid, rc: s.rc, gi: s.gi, mb: s.mb }); if (s.act !== p.last) { p.last = s.act; if (s.act !== 'hit') play(p.c, s.act); } p.c.guard = s.guard; },
+  peer: s => { { const q = P(s.x, s.z); s.lx = s.x; s.lz = s.z; s.lr = s.ry; s.x = q.x; s.z = q.z; s.ry += q.a; } let p = peers.get(s.id); if (!p || p.name !== s.name || p.lvl !== s.lvl || p.shirt !== s.shirt || p.gaya !== s.gaya || p.w !== s.w || p.geng !== s.geng) { if (p) drop(p); p = person('peer', s.x, s.z, rupa(bacaSandi(s.gaya), s.shirt), { ...s, name: `${s.geng ? `[${s.geng}] ` : ''}${s.name} Lv ${s.lvl}`, color: '#8fd8ff' }); Object.assign(p, { name: s.name, max: 1, last: '' }); if (SENJATA.includes(s.w)) pegang(p.c, senjataMesh(s.w)); peers.set(s.id, p); } if (s.sayN > (p.sayN0 ?? s.sayN) && s.say) { float(s.x, 2.7, s.z, s.say, '#fff'); toast(`${s.name}: ${s.say}`); } p.sayN0 = s.sayN; if (catat(p.jejak ||= rekaman(), s, performance.now())) { p.x = s.x; p.z = s.z; p.ry = s.ry; } Object.assign(p, { sp: s.sp, area: s.area, hp: s.hp, lx: s.lx, lz: s.lz, lr: s.lr, uid: s.uid, rc: s.rc, gi: s.gi, mb: s.mb }); if (s.act !== p.last) { const lama = p.last, a = p.last = s.act; if (a !== 'hit') { if (SANTAI.has(a || lama)) p.sikap = { a, t: p.jejak.tunda / 1000 }; else { p.sikap = null; play(p.c, a); } } } p.c.guard = s.guard; },
   hit: (s, d) => { const p = peers.get(s.id); if (!p || !started || S.lvl < 2 || safe(me.x, me.z) || s.area !== S.area || Math.hypot(s.x - me.x, s.z - me.z) > 4.5) return; if (!me.fight) { me.fight = p; toast(`${s.name} menyerangmu!`, 'no'); } me.lawanP = p; me.fightT = 8; hitMe(p, d / Math.sqrt(S.stat.kebal / 10), s.name, s.act); },
   ko: (s, c) => { sys.ko(s); money(c); xp(35); S.wibawa += 6; me.fight = null; toast(`${s.name} kamu tumbangkan. Dapat ${rp(c)}.`, 'ok'); ev('menang'); }
 }).then(n => { net = n; if (!n) $('on').textContent = 'Main sendiri'; });
@@ -283,7 +285,7 @@ const giliran = { p: null, t: 0 }; // lawan memukul bergantian, yang lain mengit
 function think(p, dt) {
   const c = p.c, dm = Math.hypot(me.x - p.x, me.z - p.z), here = S.area === p.area; c.speed = 0; if (p.jl) p.jl = 0; else if (p.gs) p.gs *= Math.exp(-10 * dt); if (p.seru) p.seru.visible = p.st === 'wind';
   { const a = putar(Math.atan2(me.x - p.x, me.z - p.z) - p.ry); c.lihat = here && dm < 5 && Math.abs(a) < 1.7 && !melawan(p) && (p.kind === 'tokoh' || (p.ingin ??= R() < .45)) && p.kind !== 'balap' ? a : undefined; } p.cd -= dt; if (p.robbed > 0) p.robbed -= dt;
-  if (p.kind === 'peer') { p.umur = (p.umur || 0) + dt; const u = Math.min(p.umur, .22), h = redam(11, dt), vx = p.vx || 0, vz = p.vz || 0; p.x += (p.tx + vx * u - p.x) * h; p.z += (p.tz + vz * u - p.z) * h; p.ry += putar(p.try - p.ry) * redam(12, dt); c.speed = p.sp; c.arah = p.sp > .3 && Math.hypot(vx, vz) > .3 && c.guard ? putar(Math.atan2(vx, vz) - p.ry) : 0; return; }
+  if (p.kind === 'peer') { if (p.sikap && (p.sikap.t -= dt) <= 0) { play(c, p.sikap.a); p.sikap = null; } const q = letakkan(p.jejak, jamG), h = redam(22, dt), v = Math.hypot(q.vx, q.vz); p.x += (q.x - p.x) * h; p.z += (q.z - p.z) * h; p.ry += putar(q.ry - p.ry) * redam(12, dt); p.laju = (p.laju || 0) + (Math.min(v, 12) - (p.laju || 0)) * redam(14, dt); c.speed = p.laju < .15 ? 0 : p.laju; c.arah = v > .3 && c.guard ? putar(Math.atan2(q.vx, q.vz) - p.ry) : 0; return; }
   if (p.kind === 'balap') { c.act = p.mobil ? 'setir' : 'ride'; return; }
   if (p.kind === 'tokoh' || p.kind === 'lapak') { if (p.pose) c.act = p.pose; else if (here && dm < 4 && p.kind === 'tokoh') p.ry = turn(p.ry, Math.atan2(me.x - p.x, me.z - p.z), 5 * dt); return; }
   if (p.st === 'ko') { p.back -= dt; if (p.back <= 0) { if (p.kind === 'preman') { drop(p); if (!p.sekali) spawnPreman(...p.home, p.plus); } else if (p.kind === 'codet') { p.st = 'idle'; p.hp = p.max; c.act = ''; [p.x, p.z] = p.home; } else if (p.kind === 'hansip') { p.st = 'idle'; p.hp = p.max; c.act = ''; } } return; }
@@ -344,7 +346,7 @@ function aturKota(id, sebentar) {
   for (const p of all) { if (p.kind === 'lapak') continue; simpan(p); if (p.home) simpan(p.home, 0, 1); } simpan(me); if (me.mark) simpan(me.mark, 0, 1);
   scene.remove(world.akar); world.akar.traverse(o => { if (o.isMesh && !o.userData.pinjam) { o.geometry.dispose(); if (o.material.map?.dispose) { o.material.map.dispose(); o.material.dispose(); } } });
   if (!sebentar) S.tata = id; atur(id); Object.assign(world, buildWorld(scene, MODEL, motorMesh, mobilMesh, JAUHI)); jejak(); Peta.drawBase(); for (const [o, x, z, u] of pos) { const q = P(u.x, u.z); o[x] = q.x; o[z] = q.z; if ('ry' in o) o.ry += q.a - u.a; if ('g' in o && Array.isArray(o.g)) o.g = null; }
-  let i = 0; const L = world.stalls.filter((s, n) => n % 2 === 0 || !touch); for (const p of all) { if (p.kind === 'lapak') { const s = L[i++]; if (s) { p.x = s.x; p.z = s.z; p.ry = s.ry; } } if (p.kind === 'warga') { p.wp = near(p.x, p.z); const w = WALK[p.wp]; p.x = w[0]; p.z = w[1]; } if (p.kind === 'peer') { const q = P(p.lx, p.lz); p.x = p.tx = q.x; p.z = p.tz = q.z; p.try = p.lr + q.a; } }
+  let i = 0; const L = world.stalls.filter((s, n) => n % 2 === 0 || !touch); for (const p of all) { if (p.kind === 'lapak') { const s = L[i++]; if (s) { p.x = s.x; p.z = s.z; p.ry = s.ry; } } if (p.kind === 'warga') { p.wp = near(p.x, p.z); const w = WALK[p.wp]; p.x = w[0]; p.z = w[1]; } if (p.kind === 'peer') { const q = P(p.lx, p.lz); p.x = q.x; p.z = q.z; p.ry = p.lr + q.a; p.jejak = rekaman(); catat(p.jejak, { x: p.x, z: p.z, ry: p.ry, sp: 0 }, 0); } }
   collide(me, .36, S.area); if (S.area === 'kota') yaw = me.ry + Math.PI; me.cd2 = undefined; sys.pasangTempat(); pv.cl(); if (started) { wipe(); save(); }
 }
 const turn = (a, b, t) => { let d = (b - a) % 6.28318; if (d > Math.PI) d -= 6.28318; if (d < -Math.PI) d += 6.28318; return a + d * Math.min(1, t); };
@@ -395,7 +397,7 @@ function tick(dt) {
     }
     for (const p of all) if (p.area === S.area && p.st !== 'ko' && p.kind !== 'balap') { if (me.mb) { minggir(p); continue; } const dx = me.x - p.x, dz = me.z - p.z, d = Math.hypot(dx, dz); if (d < .62 && d > .001) { me.x += dx / d * (.62 - d); me.z += dz / d * (.62 - d); } } collide(me, .36, S.area); c.speed = v; c.guard = !!me.fight && !me.ride && Math.hypot(me.fight.x - me.x, me.fight.z - me.z) < 8; luncur(me, dt); push();
   } else { me.c.speed = 0; }
-  for (const p of [...all]) { const vis = p.area === (started ? S.area : 'kota') && Math.hypot(p.x - cam.position.x, p.z - cam.position.z) < 85; p.c.g.visible = vis; think(p, dt); if (p.kx || p.kz || p.tj) luncur(p, dt); if (vis) { p.c.g.position.set(p.x, 0, p.z); p.c.g.rotation.y = p.ry; const dk = Math.hypot(p.x - cam.position.x, p.z - cam.position.z); p.c.jauh?.(dk); p.tunda = (p.tunda || 0) + dt; if ((p.giring = (p.giring || 0) + 1) >= (dk < 18 ? 1 : dk < 34 ? 2 : 3)) { animate(p.c, p.tunda); p.tunda = p.giring = 0; } if (p.tag) p.tag.visible = Math.hypot(p.x - me.x, p.z - me.z) < 16; } }
+  { const n = performance.now(); jamG = dt >= .05 || Math.abs(n - jamG) > 250 ? n : jamG + dt * 1000 + (n - jamG - dt * 1000) * .05; } for (const p of [...all]) { const vis = p.area === (started ? S.area : 'kota') && Math.hypot(p.x - cam.position.x, p.z - cam.position.z) < 85; p.c.g.visible = vis; think(p, dt); if (p.kx || p.kz || p.tj) luncur(p, dt); if (vis) { p.c.g.position.set(p.x, 0, p.z); p.c.g.rotation.y = p.ry; const dk = Math.hypot(p.x - cam.position.x, p.z - cam.position.z); p.c.jauh?.(dk); p.tunda = (p.tunda || 0) + dt; if ((p.giring = (p.giring || 0) + 1) >= (dk < 18 ? 1 : dk < 34 ? 2 : 3)) { animate(p.c, p.tunda); p.tunda = p.giring = 0; } if (p.tag) p.tag.visible = Math.hypot(p.x - me.x, p.z - me.z) < 16; } }
   me.c.g.position.set(me.x, 0, me.z); me.c.g.rotation.y = me.ry; me.c.g.visible = started; animate(me.c, dt);
   for (const k of kilat) if (k.t > 0) { k.t -= dt; const u = Math.max(0, k.t / k.d); k.s.scale.setScalar(k.b * (1.25 - u * .6)); k.s.material.opacity = u; if (k.t <= 0) k.s.visible = false; }
   { const f = me.fight; bidik.visible = started && !!f && f.st !== 'ko' && f.area === S.area; if (bidik.visible) { bidik.position.set(f.x, .04, f.z); bidik.rotation.z = clock * 1.4; bidik.material.color.set(f.st === 'wind' ? '#ff3b2f' : '#ffd21f'); bidik.scale.setScalar(f.st === 'wind' ? 1.2 : 1); } }

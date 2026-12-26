@@ -1,5 +1,5 @@
 // Rumah pemain: masuk ke hunian sendiri, kasur, brankas (uang), lemari pakaian (skin), dan lemari barang tanpa batas.
-import { RUANG, ruangHuni } from './ruang.js?v=324fe04cc1';
+import { RUANG, ruangHuni } from './ruang.js?v=9f6355836b';
 export function pasangRumah(K) {
   const { G, I, S, me, el, baris, kata, judul, buka, tutup, app, ada, tambah, sisaMuat, penuhT, terisi, kapTas, lemari, toast, talk, ev, save, sfx, rp, angka, hold, menit, bye } = K, { lin } = G;
   const KOS = RUANG.kamar.luar2, punyaku = id => id === 'kamar' ? S.kos || S.rumah > 0 : S.rumah > 1 && ruangHuni(S.rumah) === id, nama = () => I.HUNIAN[S.rumah][0];

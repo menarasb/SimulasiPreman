@@ -1,8 +1,8 @@
 // Tampilan realistis: bahan bersama (susunan tekstur), aset buatan Blender, langit, dan cahaya. Tampilan ringan tidak memuat berkas ini.
-import * as T from './three.module.min.js?v=324fe04cc1';
-import { muatOrang } from './orang.js?v=324fe04cc1';
-import { buatDalam } from './dalam.js?v=324fe04cc1';
-import { muatHijau } from './hijau.js?v=324fe04cc1';
+import * as T from './three.module.min.js?v=9f6355836b';
+import { muatOrang } from './orang.js?v=9f6355836b';
+import { buatDalam } from './dalam.js?v=9f6355836b';
+import { muatHijau } from './hijau.js?v=9f6355836b';
 const LAP = ['polos', 'tembok', 'semen', 'kayu', 'genteng', 'seng', 'aspal', 'paving', 'tanah', 'rumput', 'kain', 'logam', 'air', 'kaca', 'cat', 'krom', 'rambut', 'bata'];
 const LIN = Uint16Array.from({ length: 256 }, (_, i) => { const v = i / 255; return Math.round((v < .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4) * 65535); });
 // potongan shader: noise murah, dinding lusuh (plester terkelupas, bekas hujan, cipratan tanah), dan ruangan di balik jendela
