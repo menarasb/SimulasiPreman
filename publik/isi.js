@@ -165,11 +165,11 @@ export const TARGET = [
 PRESTASI.push(['tipu', 10, 'Suara Meyakinkan'], ['tipu', 80, 'Raja Telepon'], ['retas', 5, 'Anak Warnet'], ['retas', 40, 'Hantu Jaringan'], ['film', 10, 'Bioskop Trotoar'], ['atm', 10, 'Kasir Bayangan'], ['palsu', 10, 'Tangan Notaris'], ['antar', 10, 'Kurir Kilat'], ['antar', 60, 'Jasa Titip Jalanan'], ['temu', 20, 'Mata Jeli'], ['temu', 150, 'Penemu Ulung'], ['museum', 1, 'Donatur Museum'], ['museum', 10, 'Kurator Bayangan'], ['museum', 40, 'Penjaga Warisan'], ['harian', 7, 'Rajin Pangkal Kaya'], ['harian', 60, 'Tidak Pernah Libur'], ['buru', 10, 'Pemburu Rimba'], ['gali', 10, 'Tangan Berpasir'], ['lelang', 3, 'Palu Diketuk'], ['sayembara', 3, 'Pemburu Kepala'], ['lempar', 30, 'Lengan Pelempar'], ['rantai', 10, 'Tak Terbendung'], ['rantai', 25, 'Badai Rawabesi'], ['alat', 9, 'Kolektor Besi'], ['rumah', 6, 'Pemilik Pulau'], ['perabot', 5, 'Rumah Idaman']);
 // ---------- mobil ----------
 // m: model, v: laju dasar, g: tarikan, b: kelincahan belok, w: warna awal (nomor di CAT)
-export const CAT = [['Putih', '#d9d7cf'], ['Hitam', '#23262b'], ['Merah', '#a3221c'], ['Biru', '#235f94'], ['Kuning', '#d9a51f'], ['Hijau', '#23633f'], ['Jingga', '#c4701c'], ['Perak', '#8d969d']];
+export const CAT = [['Putih', '#d9d7cf'], ['Hitam', '#23262b'], ['Merah', '#a3221c'], ['Biru', '#235f94'], ['Kuning', '#f3ab0d'], ['Hijau', '#23633f'], ['Jingga', '#c4701c'], ['Perak', '#8d969d'], ['Pink', '#e4bcb2']];
 export const MOBIL = {
-  kutu: { n: 'Kutu Kota', m: 'kutu', h: 25e6, v: 13, g: 7, b: 3, w: 6, d: 'Kecil, irit, dan muat di gang.' }, van: { n: 'Gerobak Kilat', m: 'van', h: 48e6, v: 14, g: 6.5, b: 2.5, w: 0, d: 'Bekas antar sayur, mesinnya masih galak.' },
-  angsa: { n: 'Angsa Perak', m: 'sedan', h: 95e6, v: 15.2, g: 7.5, b: 2.7, w: 7, d: 'Sedan kalem kesukaan juragan.' }, lumpur: { n: 'Raja Lumpur', m: 'suv', h: 18e7, v: 16.3, g: 8, b: 2.6, w: 5, d: 'Tinggi besar, disegani di perempatan.' },
-  cakar: { n: 'Cakar Aspal', m: 'cakar', h: 45e7, v: 17.8, g: 9.5, b: 2.9, w: 2, d: 'Kupe dua pintu, lahir untuk balapan.' }, kilat: { n: 'Kilat Malam', m: 'kilat', h: 12e8, v: 19.4, g: 11, b: 3, w: 4, d: 'Paling kencang di Rawabesi.' }
+  kutu: { n: 'Kutu Kota', m: 'kutu', h: 25e6, v: 13, g: 7, b: 3, w: 8, d: 'Mobil listrik mungil, irit, dan muat di gang.' }, van: { n: 'Gerobak Kilat', m: 'van', h: 48e6, v: 14, g: 6.5, b: 2.5, w: 0, d: 'Bekas antar sayur, setrumnya masih galak.' },
+  angsa: { n: 'Angsa Perak', m: 'sedan', h: 95e6, v: 15.2, g: 7.5, b: 2.7, w: 7, d: 'Kalem dan halus, kesukaan juragan.' }, lumpur: { n: 'Raja Lumpur', m: 'suv', h: 18e7, v: 16.3, g: 8, b: 2.6, w: 5, d: 'Tarikannya berat, disegani di perempatan.' },
+  cakar: { n: 'Cakar Aspal', m: 'cakar', h: 45e7, v: 17.8, g: 9.5, b: 2.9, w: 2, d: 'Setelan balap, lahir untuk adu cepat.' }, kilat: { n: 'Kilat Malam', m: 'kilat', h: 12e8, v: 19.4, g: 11, b: 3, w: 4, d: 'Paling kencang di Rawabesi.' }
 };
 // kelas balapan mobil: [nama, pendaftaran, laju lawan, hadiah]
 export const KELAS_MOBIL = [['Kelas jalanan', 3e5, 11.6, 9e5], ['Kelas kota', 1e6, 13.8, 3e6], ['Kelas saudagar', 2e6, 15.6, 58e5], ['Kelas raja jalanan', 35e5, 17.6, 1e7]];

@@ -1,8 +1,8 @@
 // Tampilan realistis: bahan bersama (susunan tekstur), aset buatan Blender, langit, dan cahaya. Tampilan ringan tidak memuat berkas ini.
-import * as T from './three.module.min.js?v=9f6355836b';
-import { muatOrang } from './orang.js?v=9f6355836b';
-import { buatDalam } from './dalam.js?v=9f6355836b';
-import { muatHijau } from './hijau.js?v=9f6355836b';
+import * as T from './three.module.min.js?v=ec8b3cf604';
+import { muatOrang } from './orang.js?v=ec8b3cf604';
+import { buatDalam } from './dalam.js?v=ec8b3cf604';
+import { muatHijau } from './hijau.js?v=ec8b3cf604';
 const LAP = ['polos', 'tembok', 'semen', 'kayu', 'genteng', 'seng', 'aspal', 'paving', 'tanah', 'rumput', 'kain', 'logam', 'air', 'kaca', 'cat', 'krom', 'rambut', 'bata'];
 const LIN = Uint16Array.from({ length: 256 }, (_, i) => { const v = i / 255; return Math.round((v < .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4) * 65535); });
 // potongan shader: noise murah, dinding lusuh (plester terkelupas, bekas hujan, cipratan tanah), dan ruangan di balik jendela
@@ -53,9 +53,9 @@ export async function muatNyata(ren, scene, kecil, lapor = () => { }) {
     for (let i = 0; i < I.length; i += 3) (lp[I[i]] === BENING ? Z : X).push(I[i], I[i + 1], I[i + 2]); if (Z.length) { I = I.constructor.from([...X, ...Z]); g.addGroup(0, X.length, 0); g.addGroup(X.length, Z.length, 1); } g.setIndex(new T.BufferAttribute(I, 1)); return g; // kaca mobil di akhir, sebagai bagian tersendiri
   }, geo = nama => { if (jadi[nama]) return jadi[nama]; const a = data[nama]; delete data[nama]; return jadi[nama] = susunG(a); };
   // rincian (isi kabin, jendela samping, talang) hanya digambar dari dekat
-  const tunggu = [], rinci = (m, nama, jauh, lanjut) => { if (tunggu.muat) { tunggu.push([m, nama, jauh, lanjut]); return m; } const g = rincian[nama] ||= dataR?.[nama] && susunG(dataR[nama]); if (!g) return m; const d = new T.Mesh(g, bahan), v = new T.Vector3(), lalu = m.onBeforeRender; d.receiveShadow = true; m.add(d); if (lanjut) lanjut(d); m.onBeforeRender = (r, s, cam, ...x) => { lalu.call(m, r, s, cam, ...x); d.visible = v.setFromMatrixPosition(m.matrixWorld).distanceTo(cam.position) < jauh; }; return m; };
+  const tungguS = [], tunggu = [], rinci = (m, nama, jauh, lanjut) => { if (tunggu.muat) { tunggu.push([m, nama, jauh, lanjut]); return m; } const g = rincian[nama] ||= dataR?.[nama] && susunG(dataR[nama]); if (!g) return m; const d = new T.Mesh(g, bahan), v = new T.Vector3(), lalu = m.onBeforeRender; d.receiveShadow = true; m.add(d); if (lanjut) lanjut(d); m.onBeforeRender = (r, s, cam, ...x) => { lalu.call(m, r, s, cam, ...x); d.visible = v.setFromMatrixPosition(m.matrixWorld).distanceTo(cam.position) < jauh; }; return m; };
   let dataR; tunggu.muat = true; // diunduh sesudah game terbuka; kalau gagal, gedung dan kendaraan tetap tampil tanpa rincian
-  setTimeout(() => fetch('./rinci3d.json' + VER).then(r => { if (!r.ok) throw r.status; return r.json(); }).then(d => { dataR = d; }).catch(e => console.warn('rincian gagal dimuat', e)).finally(() => { tunggu.muat = false; for (const q of tunggu.splice(0)) rinci(...q); }), 1500);
+  setTimeout(() => fetch('./rinci3d.json' + VER).then(r => { if (!r.ok) throw r.status; return r.json(); }).then(d => { dataR = d; }).catch(e => console.warn('rincian gagal dimuat', e)).finally(() => { tunggu.muat = false; for (const q of tunggu.splice(0)) rinci(...q); for (const f of tungguS.splice(0)) f(); }), 1500);
   // kaca kendaraan: gelap tembus pandang, makin miring makin memantulkan langit
   const kacaMobil = kabut(new T.MeshStandardMaterial({ color: '#0b1315', transparent: true, roughness: .05, metalness: 0, envMapIntensity: 1.5, depthWrite: false })); { const f = kacaMobil.onBeforeCompile; kacaMobil.onBeforeCompile = (s, r) => { f.call(kacaMobil, s, r); s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', 'float mr = pow(1. - abs(dot(normal, normalize(vViewPosition))), 4.); diffuseColor.a = clamp(mix(.5, .92, mr) + dot(reflectedLight.directSpecular + reflectedLight.indirectSpecular, vec3(.33)), 0., 1.);\n#include <opaque_fragment>'); }; kacaMobil.customProgramCacheKey = () => 'kacaMobil'; }
   const kacaToko = kacaMobil.clone(); kacaToko.color.set('#5a7276'); kacaToko.onBeforeCompile = (s, r) => { kacaMobil.onBeforeCompile(s, r); s.fragmentShader = s.fragmentShader.replace('mix(.5, .92, mr)', 'mix(.13, .7, mr)'); }; kacaToko.customProgramCacheKey = () => 'kacaToko'; // etalase showroom: hampir bening
@@ -78,6 +78,7 @@ export async function muatNyata(ren, scene, kecil, lapor = () => { }) {
     else m.geometry = utuh[nama + warna] ||= satukan([[g, 0, 0, 0, 1, false], ...RD[nama].map(([x, z]) => [rg, x, r, z, s, x < 0])]); rinci(m, nama, 16, jalan && ST[nama] && (d => { const [x, y, z, k] = ST[nama], j = nama.length % 4, p = new T.Mesh(supirG[j] ||= (() => { const g = susunG(dataR.supir), c = g.attributes.color.array, l = g.attributes.lap.array, w = tint.set(BAJU[j]); for (let i = 0; i < l.length; i++) if (l[i] === 10 && c[i * 3] > c[i * 3 + 2] * .98) { c[i * 3] *= w.r; c[i * 3 + 1] *= w.g; c[i * 3 + 2] *= w.b; } return g; })(), bahan); p.position.set(x, y, z); p.scale.setScalar(k); d.add(p); }));
     return m;
   };
+  const supir = (d, x, y, z, k, j) => { const pasang = () => { if (!dataR?.supir) return; const p = new T.Mesh(supirG[j] ||= (() => { const g = susunG(dataR.supir), c = g.attributes.color.array, l = g.attributes.lap.array, w = tint.set(BAJU[j]); for (let i = 0; i < l.length; i++) if (l[i] === 10 && c[i * 3] > c[i * 3 + 2] * .98) { c[i * 3] *= w.r; c[i * 3 + 1] *= w.g; c[i * 3 + 2] *= w.b; } return g; })(), bahan); p.position.set(x, y, z); p.scale.setScalar(k); p.receiveShadow = true; d.add(p); }; if (tunggu.muat) tungguS.push(pasang); else pasang(); };
   const aset = (nama, warna) => { if (warna) { const m = new T.Mesh(warnai(nama, warna), bahan); m.castShadow = m.receiveShadow = true; return m; } const g = geo(nama), m = new T.Mesh(g, g.groups.length ? [bahan, kacaToko] : bahan); m.castShadow = m.receiveShadow = true; return rinci(m, nama, 28); };
   // benda jalan: satu bahan dan satu lembar tekstur untuk semua. daftar = [nama, x, y, z, putar, skala, rebah]
   const [bd, bdW, bdN, lg0, lg1, lg2, lg3, bh, bhW, bhN] = await tambahan, LG = [lg0, lg1, lg2, lg3], bahanBenda = new T.MeshStandardMaterial({ map: bdW, normalMap: bdN, roughness: 1, metalness: 0 }), bahanBuah = new T.MeshStandardMaterial({ map: bhW, normalMap: bhN, roughness: 1, metalness: 0 });
@@ -116,5 +117,5 @@ export async function muatNyata(ren, scene, kecil, lapor = () => { }) {
     scene.environmentIntensity = dalam ? .3 : .5 - N * .38; hemi.intensity *= dalam ? .62 : .36; sun.intensity *= dalam ? 1 : 1.95 - N * .9;
   };
   const [orang, hijau] = await Promise.all([muatOrang({ kabut, bahan }).then(maju), muatHijau(kabut, kecil).then(maju)]);
-  return { kabut, bahan, aset, lapak, benda, kendaraan, orang, langit, LAP, hijau, isi: buatDalam(scene, kecil) };
+  return { kabut, bahan, aset, lapak, benda, kendaraan, supir, orang, langit, LAP, hijau, isi: buatDalam(scene, kecil) };
 }

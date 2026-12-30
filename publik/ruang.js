@@ -1,7 +1,7 @@
 // Ruang dalam: satu ruangan untuk tiap gedung yang ada penjaganya.
 // Titik nol di tengah ruangan, pintu di sisi +z, meja penjaga di sisi -z.
-import * as T from './three.module.min.js?v=9f6355836b';
-import { box, cyl, ball } from './kit.js?v=9f6355836b';
+import * as T from './three.module.min.js?v=ec8b3cf604';
+import { box, cyl, ball } from './kit.js?v=ec8b3cf604';
 
 // kunci: [nama gedung, x, z, dalamnya gedung, x ruangan, setengah lebar, setengah panjang]
 const D = {
@@ -109,7 +109,7 @@ museum: ['#e9dfc6', '#6d4a36', (o, k, g, b, w, p) => {
     k.add(box(.7, 1.6, .6), '#1667b7', 3.2, .8, p - .5); g.add(box(.5, 1, .02), '#dff3ff', 3.2, .95, p - .81); b(3.2, p - .5, .7, .6); o.karpet(0, .9, 2.2, 4.4, '#22303f', '#2f4358'); o.gantung(0, 1, '#bfe8ff', 2.9); }],
   mobil: ['#e4e2da', '#b9bcbd', (o, k, g, b, w, p, motor, mobil) => { // lantai pamer: tiga mobil di atas panggung bundar
     const pamer = (x, z, a, n, c, r = 2.35) => { k.add(cyl(r, r + .06, .14, 36), '#2b2e33', x, .07, z); g.add(cyl(r + .05, r + .05, .03, 36), '#ffd98a', x, .035, z); k.add(cyl(r - .06, r - .06, .02, 36), '#d8d6cf', x, .15, z); mobil(x, z, a, n, c, .16); b(x, z, 3.5, 3.5); };
-    pamer(-4.75, -1.1, .62, 'kilat', '#d9a51f'); pamer(4.75, -1.1, -.62, 'cakar', '#a3221c'); pamer(-4.75, 3.5, 2.2, 'sedan', '#8d969d', 2.3);
+    pamer(-4.75, -1.1, .62, 'kilat', '#f3ab0d'); pamer(4.75, -1.1, -.62, 'cakar', '#a3221c'); pamer(-4.75, 3.5, 2.2, 'sedan', '#e4bcb2', 2.3);
     k.add(box(2.6, .78, .8), C.tua, 0, .39, -p + 2); k.add(box(2.8, .06, .95), C.putih, 0, .81, -p + 2); b(0, -p + 2, 2.8, .95); k.add(box(.5, .34, .04), C.hitam, .75, 1.05, -p + 1.95); k.add(box(.16, .04, .16), C.hitam, .75, .86, -p + 1.95); k.add(box(.34, .02, .24), '#fff', -.35, .85, -p + 2.1); k.add(box(.5, .02, .34), C.merah, -.9, .85, -p + 2);
     for (const s of [-.65, .65]) { k.add(box(.5, .08, .5), C.merah, s, .46, -p + 3.05); k.add(box(.5, .5, .07), C.merah, s, .75, -p + 3.3, -.12); k.add(cyl(.03, .03, .44, 6), C.besi, s, .22, -p + 3.05); b(s, -p + 3.05, .5, .55); }
     o.karpet(0, 1.9, 1.9, 6.6, '#7a1f1a', '#a3322b'); g.add(box(4.2, .12, .04), '#ffd98a', 0, 2.75, -p + .06); k.add(box(4, .62, .05), C.hitam, 0, 2.3, -p + .06); for (let i = 0; i < 9; i++) g.add(box(.26, .26, .03), i % 2 ? '#ffd21f' : '#fff3c4', -1.6 + i * .4, 2.3, -p + .1, 0, 0, .785);
