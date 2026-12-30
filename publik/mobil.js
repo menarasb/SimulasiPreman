@@ -1,6 +1,7 @@
 // Mobil: model, garasi, dan jual beli di Showroom Roda Emas. Balapannya memakai sistem balapan di sistem.js.
-import { Kit, box, cyl, NY } from './kit.js?v=9f6355836b';
-import * as I from './isi.js?v=9f6355836b';
+import { Kit, box, cyl, NY } from './kit.js?v=ec8b3cf604';
+import * as I from './isi.js?v=ec8b3cf604';
+import { mobil3d, mobilSiap } from './mobil3d.js?v=ec8b3cf604';
 let MODEL = null; export const modelMobil = m => { MODEL = m; };
 // tampilan ringan: warna cat bawaan model (rona yang paling banyak) diganti warna pilihan
 const dasar = {}; function cari(n) {
@@ -9,14 +10,16 @@ const dasar = {}; function cari(n) {
   let m = 0; for (let i = 1; i < cat.length; i += 2) m = Math.max(m, cat[i]); return dasar[n] = { k, cat, m: m || 1 };
 }
 const HEX = h => [1, 3, 5].map(i => { const v = parseInt(h.slice(i, i + 2), 16) / 255; return v < .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; });
+// model lama tetap ada: buka dengan ?mobil=lama, atau otomatis dipakai kalau model baru gagal dimuat
 export function mobilMesh(n, warna, jalan = true) {
+  if (mobilSiap()) return mobil3d(warna, jalan);
   if (NY) return NY.kendaraan(n, warna, jalan);
   const { k, cat, m } = cari(n), o = new Kit(), w = HEX(warna); o.p = k.p.map(v => v * 1.3); o.n = k.n; o.c = [...k.c]; for (let i = 0; i < cat.length; i += 2) for (let j = 0; j < 3; j++) o.c[cat[i] + j] = w[j] * cat[i + 1] / m; return o.mesh();
 }
 export const meshKode = s => { const [k, w] = String(s).split('.'), d = Object.hasOwn(I.MOBIL, k) && I.MOBIL[k]; return d ? mobilMesh(d.m, I.CAT[w | 0]?.[1] || I.CAT[0][1]) : null; };
 // pengemudi duduk di dalam: badannya disembunyikan, mobilnya ikut ke mana dia pergi
 export function masukMobil(c, mesh) { c.dalam = c.g.children.filter(o => !o.isSprite && o.visible); for (const o of c.dalam) o.visible = false; c.g.add(mesh); }
-export function keluarMobil(c, mesh) { c.g.remove(mesh); for (const o of c.dalam || []) o.visible = true; c.dalam = null; if (!NY) mesh.geometry.dispose(); }
+export function keluarMobil(c, mesh) { c.g.remove(mesh); for (const o of c.dalam || []) o.visible = true; c.dalam = null; if (!NY && !mesh.mobil3d) mesh.geometry.dispose(); }
 
 export function pasangMobil(K) {
   const { S, baris, kata, judul, bayar, punya, money, rp, sfx, toast, ev } = K, km = v => Math.round(v * 7), SETEL = { m: ['Mesin', 'laju', .02], g: ['Turbo', 'tarikan', .09], b: ['Ban', 'belokan', .06] };
